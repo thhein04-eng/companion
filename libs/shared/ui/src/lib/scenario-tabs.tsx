@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from 'shared-i18n';
+
 import type { LoanScenario } from 'shared-calculations';
 import { Tabs, TabsList, TabsTab } from '@ui-sdk/react/tabs';
 import { Button } from './ds/button';
@@ -23,6 +25,7 @@ export function ScenarioTabs({
   onAddScenario,
   onRemoveScenario,
 }: ScenarioTabsProps) {
+  const t = useT();
   return (
     <Tabs
       value={activeScenarioId}
@@ -30,7 +33,7 @@ export function ScenarioTabs({
       className="flex min-w-0 items-center gap-1.5"
     >
       <TabsList
-        aria-label="Loan scenarios"
+        aria-label={t('common.loanScenarios')}
         className="flex min-w-0 items-center gap-1 overflow-x-auto"
       >
         {scenarios.map((scenario) => (
@@ -44,7 +47,7 @@ export function ScenarioTabs({
             {scenarios.length > 1 ? (
               <button
                 type="button"
-                aria-label={`Remove ${scenario.name}`}
+                aria-label={t('common.removeScenario', { name: scenario.name })}
                 onClick={() => onRemoveScenario(scenario.id)}
                 className="ml-0.5 cursor-pointer rounded-xs px-1 text-[13px] text-muted hover:bg-bad-soft hover:text-bad"
               >
@@ -58,8 +61,8 @@ export function ScenarioTabs({
         variant="ghost"
         size="sm"
         onClick={onAddScenario}
-        aria-label="Add scenario"
-        title="Add scenario"
+        aria-label={t('common.addScenario')}
+        title={t('common.addScenario')}
       >
         +
       </Button>

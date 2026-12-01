@@ -1,5 +1,6 @@
 'use client';
 
+import { translate, useT, useTx, type TFunction } from 'shared-i18n';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { DSCR_PRESETS, type DscrResult } from 'deal-analyzer-calculations';
 import { NumberField, Ripple, currency } from 'shared-ui';
@@ -24,17 +25,20 @@ const PRESET_OPTIONS = DSCR_PRESETS.map((preset) => ({
 }));
 
 /** The pass/fail/N/A status and its words for one DSCR result. */
-export function dscrStatus(dscr: DscrResult): {
+export function dscrStatus(
+  dscr: DscrResult,
+  t: TFunction = (key, params) => translate('en', key, params),
+): {
   status: RuleStatus;
   text: string;
 } {
   if (dscr.value == null || dscr.minimum == null || dscr.meetsMinimum == null) {
-    return { status: 'na', text: 'N/A' };
+    return { status: 'na', text: t('da.na') };
   }
   const min = formatDscrMinimum(dscr.minimum);
   return dscr.meetsMinimum
-    ? { status: 'pass', text: `Meets ${min} minimum` }
-    : { status: 'fail', text: `Below ${min} minimum` };
+    ? { status: 'pass', text: t('da.dscrMeets', { min }) }
+    : { status: 'fail', text: t('da.dscrBelow', { min }) };
 }
 
 /** DSCR = annual NOI ÷ annual P&I, tested against a lender minimum (spec 006 User Story 1). */
@@ -44,7 +48,9 @@ export function DscrCard({
   minimumInput,
   minimumError,
 }: DscrCardProps) {
-  const { status, text } = dscrStatus(dscr);
+  const t = useT();
+  const tx = useTx();
+  const { status, text } = dscrStatus(dscr, t);
   const minimum = minimumInput ?? 1.25;
   const checkedPreset =
     PRESET_OPTIONS.find((o) => Number(o.value) === minimum)?.value ?? null;
@@ -62,7 +68,7 @@ export function DscrCard({
           <StatusPill status={status} text={text} data-testid="dscr-status" />
           <Popover openOnHover>
             <PopoverTrigger
-              aria-label="About DSCR"
+              aria-label={t('da.aboutDscr')}
               className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-xs text-muted hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               i
@@ -72,9 +78,7 @@ export function DscrCard({
               sideOffset={6}
               className="max-w-xs rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg shadow-float"
             >
-              Debt Service Coverage Ratio = annual net operating income ÷ annual
-              principal &amp; interest. DSCR lenders typically require
-              1.15–1.25×.
+              {t('da.dscrInfo')}
               <GlossaryLink id="dscr" />
             </PopoverContent>
           </Popover>
@@ -86,27 +90,28 @@ export function DscrCard({
         }`}
       >
         <Ripple value={dscr.value}>
-          {dscr.value != null ? formatDscr(dscr.value) : 'N/A'}
+          {dscr.value != null ? formatDscr(dscr.value) : t('da.na')}
         </Ripple>
       </span>
       {dscr.naReason ? (
-        <p className="text-xs text-muted">{dscr.naReason}</p>
+        <p className="text-xs text-muted">{tx(dscr.naReason)}</p>
       ) : null}
       {dscr.coversDebtService === false ? (
-        <p className="text-xs font-medium text-bad">
-          NOI does not cover the annual principal &amp; interest.
-        </p>
+        <p className="text-xs font-medium text-bad">{t('da.dscrNoCover')}</p>
       ) : null}
       {dscr.meetsMinimum === false && dscr.minimum != null ? (
         <p data-testid="dscr-rent-needed" className="text-xs text-fg">
           {dscr.rentForMinimum != null
-            ? `Rent needed for ${formatDscrMinimum(dscr.minimum)}: ${currency.format(dscr.rentForMinimum)}/mo`
-            : dscr.rentForMinimumNaReason}
+            ? t('da.rentNeeded', {
+                min: formatDscrMinimum(dscr.minimum),
+                amount: currency.format(dscr.rentForMinimum),
+              })
+            : tx(dscr.rentForMinimumNaReason ?? '')}
         </p>
       ) : null}
       <div className="flex flex-col gap-2 border-t border-line pt-2">
         <SegmentedOptions
-          label="Minimum DSCR"
+          label={t('da.minDscr')}
           value={checkedPreset}
           options={PRESET_OPTIONS}
           onValueChange={(v) => onMinimumChange(Number(v))}
@@ -115,7 +120,7 @@ export function DscrCard({
         {/* No min/max: the SDK clamps on commit, which would hide the range error.
             step 0.01 snaps to two decimals (FR-002). */}
         <NumberField
-          label="Custom minimum"
+          label={t('da.customMin')}
           suffix="×"
           step={0.01}
           value={minimum}

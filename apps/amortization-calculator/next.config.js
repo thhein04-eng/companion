@@ -6,6 +6,7 @@ const nextConfig = {
     'shared-calculations',
     'shared-data-access',
     'shared-ui',
+    'shared-i18n',
     'amortization-calculations',
     'amortization-ui',
     'deal-analyzer-calculations',

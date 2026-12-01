@@ -1,0 +1,25 @@
+import type { rentRoll as en } from '../en/rentRoll';
+
+export const rentRoll: Record<keyof typeof en, string> = {
+  'rentRoll.addUnit': '+ ယူနစ် ထည့်ပါ',
+  'rentRoll.maxUnits': 'ငှားရမ်းဇယားသည် 1 ခုမှ 4 ခုအထိ ယူနစ်ပါသော အိမ်များကို အကျုံးဝင်သည်။',
+  'rentRoll.monthlyRent': 'လစဉ် ငှားရမ်းခ',
+  'rentRoll.label': 'ငှားရမ်းဇယား',
+  'rentRoll.totalRent': 'စုစုပေါင်း ငှားရမ်းခ',
+  'rentRoll.perMonth': '{amount}/လ',
+  'rentRoll.whileLiving': 'ကိုယ်တိုင် နေထိုင်စဉ် {amount}/လ',
+  'rentRoll.moveOutAfter': 'ပြောင်းထွက်မည့် အချိန် (နှစ်)',
+  'rentRoll.moveOutHint': 'ထို့နောက်တွင် ခန့်မှန်းချက်များသည် ငှားရမ်းခ အပြည့်အဝသို့ ပြောင်းမည်။',
+  'rentRoll.unitN': 'ယူနစ် {n}',
+  'rentRoll.name': 'အမည်',
+  'rentRoll.removeUnit': '{name} ကို ဖယ်ရှားပါ',
+  'rentRoll.remove': 'ဖယ်ရှားပါ',
+  'rentRoll.rentAfterMoveOut': 'ပြောင်းထွက်ပြီးနောက် ငှားရမ်းခ',
+  'rentRoll.rentWhileLiving': 'ဤနေရာတွင် နေထိုင်စဉ် ငှားရမ်းခ - $0',
+  'rentRoll.rent': 'ငှားရမ်းခ',
+  'rentRoll.beds': 'အိပ်ခန်း',
+  'rentRoll.baths': 'ရေချိုးခန်း',
+  'rentRoll.vacancy': 'နေရာလွတ်နှုန်း',
+  'rentRoll.vacancyDefault': 'ဗလာထားပါက စုစုပေါင်း {pct}% ကို သုံးမည်။',
+  'rentRoll.iLiveHere': 'ကျွန်ုပ် ဤနေရာတွင် နေထိုင်သည်',
+};

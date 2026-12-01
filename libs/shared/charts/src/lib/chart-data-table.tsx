@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from 'shared-i18n';
 import {
   Collapsible,
   CollapsiblePanel,
@@ -28,6 +29,7 @@ export function ChartDataTable({
   columns,
   rows,
 }: ChartDataTableProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <Collapsible
@@ -39,7 +41,7 @@ export function ChartDataTable({
         className="rounded px-1 py-0.5 underline-offset-2 hover:underline text-accent focus-visible:outline-2 focus-visible:outline-accent"
         style={{ color: 'var(--chart-ink-secondary)' }}
       >
-        {open ? 'Hide data' : 'Show data'}
+        {open ? t('chart.hideData') : t('chart.showData')}
       </CollapsibleTrigger>
       <CollapsiblePanel>
         {open ? (

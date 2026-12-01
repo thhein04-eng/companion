@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import { computeSchedule, validateScenario } from 'shared-calculations';
 import {
@@ -33,6 +34,7 @@ import { useExitEditor } from './use-exit-editor';
  * Strip: shared inputs live in the strip and sheet; hold, sale, growth and tax stay inline.
  */
 export function ProFormaView() {
+  const t = useT();
   const { activeScenario } = useScenarios();
   const { setExit, setGrowth, applyExampleRates, setTax } = useExitEditor();
   const rental = activeScenario.rental ?? null;
@@ -44,6 +46,7 @@ export function ProFormaView() {
     projection,
     comparison,
     naMessage,
+    naFix,
   } = useMemo(() => {
     const validation = validateScenario(activeScenario);
     const schedule = validation.valid
@@ -54,15 +57,19 @@ export function ProFormaView() {
     let projection: ExitProjection | null = null;
     let comparison: ExitProjection[] = [];
     let naMessage: string | null = null;
+    let naFix = false;
     // Spec 009 contracts: the first reason that applies (reworded for spec 010 FR-024).
-    if (!rental) naMessage = 'Add rent to model a sale.';
-    else if (rentalErrors.length > 0)
-      naMessage = 'Fix the rental inputs to see the exit.';
-    else if (!validation.valid || !schedule)
-      naMessage = 'Fix the loan inputs to see the exit.';
-    else {
+    if (!rental) naMessage = t('pf.addRent');
+    else if (rentalErrors.length > 0) {
+      naMessage = t('pf.fixRental');
+      naFix = true;
+    } else if (!validation.valid || !schedule) {
+      naMessage = t('pf.fixLoan');
+      naFix = true;
+    } else {
       projection = projectExit(validation.scenario, schedule);
       naMessage = projection.naReason;
+      naFix = naMessage?.startsWith('Fix') ?? false;
       if (projection.result)
         comparison = compareHolds(validation.scenario, schedule);
     }
@@ -73,8 +80,9 @@ export function ProFormaView() {
       projection,
       comparison,
       naMessage,
+      naFix,
     };
-  }, [activeScenario]);
+  }, [activeScenario, t]);
 
   const result = projection?.result ?? null;
   const payment = dealPayment(activeScenario, schedule);
@@ -88,7 +96,7 @@ export function ProFormaView() {
       <DealStrip
         profile={PRO_FORMA_PROFILE}
         headline={{
-          label: 'IRR',
+          label: t('pf.irr'),
           value: result?.preTax.irr.value ?? null,
           naReason: naMessage ?? result?.preTax.irr.naReason ?? null,
           format: (n) => percent2.format(n),
@@ -98,15 +106,15 @@ export function ProFormaView() {
         payment={payment}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Hold & Exit Pro Forma"
-        lede="Model a sale after holding the property: IRR, profit and equity multiple."
-        note="Simplified model, not tax advice."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('pf.title')}
+        lede={t('pf.lede')}
+        note={t('wealth.note')}
       />
 
       {rental ? (
         <Section>
-          <SectionHeader title="Assumptions" />
+          <SectionHeader title={t('pf.assumptions')} />
           <ExitAssumptionsPanel
             rental={rental}
             errors={[
@@ -123,7 +131,7 @@ export function ProFormaView() {
       ) : null}
 
       <Section>
-        <SectionHeader title="Exit" />
+        <SectionHeader title={t('pf.exit')} />
         {result ? (
           <ExitSummary result={result} />
         ) : (
@@ -131,13 +139,14 @@ export function ProFormaView() {
             data-testid="pro-forma-na"
             errors={errors}
             message={naMessage}
+            fix={naFix}
           />
         )}
       </Section>
 
       {result && rental ? (
         <Section>
-          <SectionHeader title="Compare hold periods" />
+          <SectionHeader title={t('pf.compareHolds')} />
           <HoldComparisonTable
             projections={comparison}
             chosen={resolveExitAssumptions(rental).holdYears}
@@ -147,7 +156,7 @@ export function ProFormaView() {
 
       {result ? (
         <Section>
-          <SectionHeader title="Pro forma" />
+          <SectionHeader title={t('pf.proForma')} />
           <ProFormaTable
             result={result}
             moveOutYear={projection?.moveOutYear ?? null}

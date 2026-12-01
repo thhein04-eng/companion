@@ -7,6 +7,7 @@ import {
   LineChart,
   type SeriesDef,
 } from '@companion/charts';
+import { useT } from 'shared-i18n';
 import { currency } from 'shared-ui';
 
 type Key = 'netWorth' | 'equity' | 'netWorthAfterTax';
@@ -31,6 +32,7 @@ export function NetWorthChart({
 }: {
   projection: WealthProjection & { years: WealthYear[] };
 }) {
+  const t = useT();
   const { years, taxNaReason, moveOutYear } = projection;
   const data = useMemo(
     () =>
@@ -44,19 +46,19 @@ export function NetWorthChart({
   );
   const series = useMemo<SeriesDef<Key>[]>(
     () => [
-      { key: 'netWorth', label: 'Net worth', color: 1 },
-      { key: 'equity', label: 'Equity', color: 3 },
+      { key: 'netWorth', label: t('wealth.netWorth'), color: 1 },
+      { key: 'equity', label: t('wealth.equity'), color: 3 },
       ...(taxNaReason == null
         ? [
             {
               key: 'netWorthAfterTax' as const,
-              label: 'Net worth after tax',
+              label: t('wealth.colNetWorthAfterTax'),
               color: 4 as const,
             },
           ]
         : []),
     ],
-    [taxNaReason],
+    [taxNaReason, t],
   );
   const lastYear = years[years.length - 1].year;
   const xTickValues = useMemo(() => ticks(lastYear), [lastYear]);
@@ -65,31 +67,45 @@ export function NetWorthChart({
   return (
     <>
       <LineChart
-        title="Net worth over time"
-        description="Equity + cumulative cash flow"
+        title={t('wealth.overTime')}
+        description={t('wealth.netWorthCaption')}
         data-testid="chart-net-worth"
         data={data}
         series={series}
         xTickValues={xTickValues}
         markers={
           moveOutYear != null && moveOutYear <= lastYear
-            ? [{ x: moveOutYear, label: 'Move out', testId: 'move-out-marker' }]
+            ? [
+                {
+                  x: moveOutYear,
+                  label: t('wealth.moveOut'),
+                  testId: 'move-out-marker',
+                },
+              ]
             : []
         }
         formatters={{
-          x: (n) => (n === 0 ? 'Purchase' : `Yr ${n}`),
-          tooltipX: (n) => (n === 0 ? 'Purchase' : `Year ${n}`),
+          x: (n) =>
+            n === 0 ? t('wealth.purchase') : t('wealth.chartYr', { n }),
+          tooltipX: (n) =>
+            n === 0 ? t('wealth.purchase') : t('wealth.chartYear', { n }),
           y: formatCompactCurrency,
           tooltipY: usd,
         }}
         tooltipExtras={(i) => {
           const y = years[i];
           return [
-            { label: 'Property value', value: usd(y.propertyValue) },
-            { label: 'Loan balance', value: usd(y.loanBalance) },
-            { label: 'Cumulative cash flow', value: usd(y.cumulativeCashFlow) },
             {
-              label: 'Cumulative tax effect',
+              label: t('wealth.chartPropertyValue'),
+              value: usd(y.propertyValue),
+            },
+            { label: t('wealth.chartLoanBalance'), value: usd(y.loanBalance) },
+            {
+              label: t('wealth.cumCashFlow'),
+              value: usd(y.cumulativeCashFlow),
+            },
+            {
+              label: t('wealth.cumTax'),
               value:
                 y.cumulativeTaxEffect == null
                   ? '—'
@@ -100,8 +116,7 @@ export function NetWorthChart({
       />
       {moveOutLater ? (
         <p data-testid="move-out-note" className="m-0 text-[12.5px] text-muted">
-          Move-out (year {moveOutYear}) is after the horizon, so every year
-          shown is while you live there.
+          {t('wealth.moveOutLater', { year: moveOutYear })}
         </p>
       ) : null}
     </>

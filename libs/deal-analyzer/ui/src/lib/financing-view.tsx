@@ -1,5 +1,6 @@
 'use client';
 
+import { interpolateNodes, useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import {
   compareScenarios,
@@ -40,6 +41,7 @@ import { useFinancingEditor } from './use-financing-editor';
  * entered anywhere show up here (spec 003 FR-004).
  */
 export function FinancingView() {
+  const t = useT();
   const { scenarios, activeScenario } = useScenarios();
   const { setDscrMinimum, setSelection, patchTerms, resetTerms } =
     useFinancingEditor();
@@ -100,14 +102,13 @@ export function FinancingView() {
       <DealStrip
         profile={FINANCING_PROFILE}
         headline={{
-          label: 'DSCR',
+          label: t('fin.dscrHeadline'),
           value: analysis?.dscr.value ?? null,
           naReason: !validation.valid
-            ? 'Fix the loan inputs to see DSCR.'
+            ? t('fin.fixLoan')
             : activeScenario.rental
-              ? (analysis?.dscr.naReason ??
-                'Fix the rental inputs to see DSCR.')
-              : 'Add rent to see DSCR.',
+              ? (analysis?.dscr.naReason ?? t('fin.fixRental'))
+              : t('fin.addRent'),
           format: formatDscr,
           betterWhen: 'higher',
         }}
@@ -116,9 +117,9 @@ export function FinancingView() {
         sheet={{ totalCashInvested: analysis?.totalCashInvested ?? null }}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="DSCR & Financing"
-        lede="Check debt service coverage against a lender minimum and compare how conventional, ARM and DSCR loans change your cash flow."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('fin.title')}
+        lede={t('fin.lede')}
       />
 
       {!analysis ? (
@@ -127,27 +128,26 @@ export function FinancingView() {
           errors={errors}
           message={
             !validation.valid
-              ? 'Fix the loan inputs to see the debt coverage.'
+              ? t('fin.fixLoanCoverage')
               : activeScenario.rental
-                ? 'Fix the rental inputs to see the debt coverage.'
-                : 'Add rent to see the debt coverage.'
+                ? t('fin.fixRentalCoverage')
+                : t('fin.addRentCoverage')
           }
+          fix={!validation.valid || Boolean(activeScenario.rental)}
         />
       ) : null}
 
       {analysis ? (
         <Section>
           <SectionHeader
-            title="Debt service coverage"
-            lede={
-              <>
-                Net operating income{' '}
+            title={t('fin.coverageTitle')}
+            lede={interpolateNodes(t('fin.coverageLede'), {
+              noi: (
                 <b className="num font-semibold text-fg">
-                  {currency.format(analysis.netOperatingIncome.annual)}/yr
-                </b>{' '}
-                ÷ annual principal &amp; interest of this deal&apos;s loan.
-              </>
-            }
+                  {currency.format(analysis.netOperatingIncome.annual)}
+                </b>
+              ),
+            })}
           />
           <OccupancyViewSwitch showLabel />
           <div className="max-w-md">
@@ -165,7 +165,7 @@ export function FinancingView() {
 
       {matrix && analysis ? (
         <Section>
-          <SectionHeader title="Financing options" />
+          <SectionHeader title={t('fin.optionsTitle')} />
           <FinancingMatrix
             matrix={matrix}
             scenarioName={activeScenario.name}
@@ -180,7 +180,7 @@ export function FinancingView() {
 
       {comparison ? (
         <Section>
-          <SectionHeader title="Compare scenarios" />
+          <SectionHeader title={t('fin.compareTitle')} />
           <ComparisonGrid
             comparison={comparison}
             columns={FINANCING_COMPARISON_COLUMNS}

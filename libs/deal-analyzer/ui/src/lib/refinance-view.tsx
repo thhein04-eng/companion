@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, useTx } from 'shared-i18n';
 import { useMemo } from 'react';
 import { computeSchedule, validateScenario } from 'shared-calculations';
 import {
@@ -33,43 +34,58 @@ import { useRefinanceEditor } from './use-refinance-editor';
  * mode never needs one, so a rental error does not block it.
  */
 export function RefinanceView() {
+  const t = useT();
+  const tx = useTx();
   const { activeScenario } = useScenarios();
   const editor = useRefinanceEditor();
 
-  const { validation, schedule, rentalErrors, cashOut, rateDrop, naMessage } =
-    useMemo(() => {
-      const validation = validateScenario(activeScenario);
-      const schedule = validation.valid
-        ? computeSchedule(validation.scenario)
-        : null;
-      const rental = activeScenario.rental ?? null;
-      const rentalErrors = rental ? validateRental(rental) : [];
-      const rateDropMode =
-        resolveRefinanceAssumptions(activeScenario).mode === 'rate-drop';
-      let cashOut: CashOutAnalysis | null = null;
-      let rateDrop: RateDropAnalysis | null = null;
-      let naMessage: string | null = null;
-      // contracts/refinance-ui.md § States: the first reason that applies.
-      if (!validation.valid || !schedule) {
-        naMessage = 'Fix the loan inputs to see the result.';
-      } else if (rateDropMode) {
-        rateDrop = analyzeRateDrop(validation.scenario, schedule);
-        naMessage = rateDrop.naReason;
-      } else if (rentalErrors.length > 0) {
-        naMessage = 'Fix the rental inputs to see the result.';
-      } else {
-        cashOut = analyzeCashOut(validation.scenario, schedule);
-        naMessage = cashOut.naReason;
-      }
-      return {
-        validation,
-        schedule,
-        rentalErrors,
-        cashOut,
-        rateDrop,
-        naMessage,
-      };
-    }, [activeScenario]);
+  const {
+    validation,
+    schedule,
+    rentalErrors,
+    cashOut,
+    rateDrop,
+    naMessage,
+    naFix,
+  } = useMemo(() => {
+    const validation = validateScenario(activeScenario);
+    const schedule = validation.valid
+      ? computeSchedule(validation.scenario)
+      : null;
+    const rental = activeScenario.rental ?? null;
+    const rentalErrors = rental ? validateRental(rental) : [];
+    const rateDropMode =
+      resolveRefinanceAssumptions(activeScenario).mode === 'rate-drop';
+    let cashOut: CashOutAnalysis | null = null;
+    let rateDrop: RateDropAnalysis | null = null;
+    let naMessage: string | null = null;
+    let naFix = false;
+    // contracts/refinance-ui.md § States: the first reason that applies.
+    if (!validation.valid || !schedule) {
+      naMessage = t('sale.fixLoan');
+      naFix = true;
+    } else if (rateDropMode) {
+      rateDrop = analyzeRateDrop(validation.scenario, schedule);
+      naMessage = rateDrop.naReason;
+      naFix = naMessage?.startsWith('Fix') ?? false;
+    } else if (rentalErrors.length > 0) {
+      naMessage = t('sale.fixRental');
+      naFix = true;
+    } else {
+      cashOut = analyzeCashOut(validation.scenario, schedule);
+      naMessage = cashOut.naReason;
+      naFix = naMessage?.startsWith('Fix') ?? false;
+    }
+    return {
+      validation,
+      schedule,
+      rentalErrors,
+      cashOut,
+      rateDrop,
+      naMessage,
+      naFix,
+    };
+  }, [activeScenario, t]);
 
   const errors = [
     ...(validation.valid ? [] : validation.errors),
@@ -80,7 +96,9 @@ export function RefinanceView() {
   const panelErrors = [...validateRefinance(activeScenario), ...rentalErrors];
   const cashOutResult = cashOut?.result ?? null;
   const rateDropResult = rateDrop?.result ?? null;
-  const breakeven = rateDropResult ? breakevenHeadline(rateDropResult) : null;
+  const breakeven = rateDropResult
+    ? breakevenHeadline(rateDropResult, t, tx)
+    : null;
 
   return (
     // A fragment, as in SaleView: `main.page-grid` places each direct child in its content column.
@@ -90,14 +108,15 @@ export function RefinanceView() {
         headline={
           assumptions.mode === 'rate-drop'
             ? {
-                label: 'Breakeven',
+                label: t('refi.breakeven'),
                 value: breakeven?.value ?? null,
                 naReason: breakeven?.naReason ?? naMessage,
-                format: (n) => (n === 0 ? 'Immediate' : `${n} mo`),
+                format: (n) =>
+                  n === 0 ? t('refi.immediate') : t('refi.moShort', { n }),
                 betterWhen: 'lower',
               }
             : {
-                label: 'Cash left in deal',
+                label: t('refi.cashLeft'),
                 value: cashOutResult?.cashLeft ?? null,
                 naReason: naMessage,
                 format: (n) => currency.format(n),
@@ -108,14 +127,14 @@ export function RefinanceView() {
         payment={payment}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Refinance & BRRRR Modeling"
-        lede="Refinance after the rehab, or chase a lower rate. See the cash left in the deal and when a lower rate pays for itself."
-        note="Simplified model, not financial advice."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('refi.title')}
+        lede={t('refi.lede')}
+        note={t('refi.note')}
       />
 
       <Section>
-        <SectionHeader title="Assumptions" />
+        <SectionHeader title={t('sale.assumptions')} />
         <RefinanceInputsPanel
           stored={activeScenario.refinance ?? {}}
           assumptions={assumptions}
@@ -126,7 +145,7 @@ export function RefinanceView() {
       </Section>
 
       <Section>
-        <SectionHeader title="Result" />
+        <SectionHeader title={t('sale.result')} />
         {cashOutResult ? (
           <CashOutSummary result={cashOutResult} />
         ) : rateDropResult ? (
@@ -136,6 +155,7 @@ export function RefinanceView() {
             data-testid="refinance-na"
             errors={errors}
             message={naMessage}
+            fix={naFix}
           />
         )}
       </Section>

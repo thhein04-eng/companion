@@ -1,5 +1,6 @@
 'use client';
 
+import { useTx } from 'shared-i18n';
 export interface ChartNoteProps {
   title: string;
   message: string;
@@ -15,6 +16,7 @@ export function ChartNote({
   message,
   'data-testid': testId,
 }: ChartNoteProps) {
+  const tx = useTx();
   return (
     <figure
       data-testid={testId}
@@ -31,7 +33,7 @@ export function ChartNote({
         className="m-0 text-xs"
         style={{ color: 'var(--chart-ink-secondary)' }}
       >
-        {message}
+        {tx(message)}
       </p>
     </figure>
   );

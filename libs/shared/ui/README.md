@@ -29,14 +29,23 @@ Presentational components and the app shell used by both features.
 - Shell: `AppShell`, `SideNav`, `NavItem`, `useNavPreference` (`localStorage['companion:nav']`), plus icons
 - Spec 012:
   - `RentRollEditor`: one "Monthly rent" field for a plain single unit, unit cards (name, rent,
-    beds, baths, vacancy, "I live here", rent after move-out, move-out years) otherwise, up to
-    4.
+    beds, baths, vacancy, "I live here", rent after move-out, move-out years) otherwise, up to 4.
   - `OccupancyViewSwitch`: "Living there / After move-out", shown only with an owner unit.
   - The Rental panel's custom expenses get "Paid by" (Landlord / Tenants (RUBS)) and
     "Recovered".
   - `LineChart` (shared-charts) accepts `markers`.
 - Spec 017: `useGridNavigation(rows, columns)` (roving tabindex and arrow keys for a read-only
   grid; `@ui-sdk` has no grid primitive), `GridIcon`, and `SENSITIVITY_PROFILE` for the deal card.
+
+- Spec 016 (English and Burmese):
+  - `LanguageSwitcher` (an `English` / `မြန်မာ` radio group; one-button `LanguageToggle` for the
+    collapsed rail and phones under 420px) sits beside the theme switcher in `AppShell`.
+  - Components take their text from `useT()` (`shared-i18n`). Prose that the calculation libs still
+    return in English (validation messages, "N/A" reasons) goes through `useTx()`.
+  - `useDealLabels()` translates field labels, payment parts and units such as "30 yr".
+  - `formatIsoDate(date, locale)` / `useFormatIsoDate()`: month names follow the language, digits
+    stay Latin.
+  - `NotFoundView`, `useDocumentTitle()` (keeps `document.title` in Burmese).
 
 Import only from the package name (`'shared-ui'`), never from a deep path.
 

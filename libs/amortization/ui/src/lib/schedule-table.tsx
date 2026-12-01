@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from 'shared-i18n';
 import type { SchedulePeriod } from 'shared-calculations';
 import {
   Pagination,
@@ -28,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/react/select';
-import { currency, formatIsoDate, NumberField } from 'shared-ui';
+import { currency, NumberField, useFormatIsoDate } from 'shared-ui';
 import {
   DEFAULT_SCHEDULE_PAGE_SIZE,
   getSchedulePage,
@@ -75,6 +76,8 @@ export function ScheduleTable({
   pagination,
   onPaginationChange,
 }: ScheduleTableProps) {
+  const t = useT();
+  const formatIsoDate = useFormatIsoDate();
   const [internal, setInternal] = useState<SchedulePaginationState>({
     page: 1,
     pageSize: DEFAULT_SCHEDULE_PAGE_SIZE,
@@ -99,7 +102,7 @@ export function ScheduleTable({
       <ScrollArea className="max-h-96 rounded-xl border border-line bg-surface">
         <ScrollAreaViewport
           role="region"
-          aria-label="Amortization schedule"
+          aria-label={t('amort.scheduleTitle')}
           // Focusable so keyboard users can scroll it (WCAG 2.1.1; axe scrollable-region-focusable).
           tabIndex={0}
           className="max-h-96 w-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -112,19 +115,19 @@ export function ScheduleTable({
                     #
                   </th>
                   <th className="border-b border-line px-3 py-2.5 text-[13px] font-medium text-muted">
-                    Date
+                    {t('amort.colDate')}
                   </th>
                   <th className="border-b border-line px-3 py-2.5 text-[13px] font-medium text-muted">
-                    Payment
+                    {t('amort.colPayment')}
                   </th>
                   <th className="border-b border-line px-3 py-2.5 text-[13px] font-medium text-muted">
-                    Principal
+                    {t('amort.colPrincipal')}
                   </th>
                   <th className="border-b border-line px-3 py-2.5 text-[13px] font-medium text-muted">
-                    Interest
+                    {t('amort.colInterest')}
                   </th>
                   <th className="border-b border-line px-3 py-2.5 text-[13px] font-medium text-muted">
-                    Remaining Balance
+                    {t('amort.colBalance')}
                   </th>
                 </tr>
               </thead>
@@ -166,13 +169,16 @@ export function ScheduleTable({
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <p aria-live="polite" className="text-muted">
-          Payments {count.format(range.firstRow)}–{count.format(range.lastRow)}{' '}
-          of {count.format(total)}
+          {t('amort.paymentsRange', {
+            first: count.format(range.firstRow),
+            last: count.format(range.lastRow),
+            total: count.format(total),
+          })}
         </p>
 
         {paged ? (
           <Pagination
-            aria-label="Schedule pages"
+            aria-label={t('amort.schedulePages')}
             total={total}
             pageSize={numericSize}
             page={range.page}
@@ -184,7 +190,7 @@ export function ScheduleTable({
                 <>
                   <PaginationItem>
                     <PaginationFirst
-                      aria-label="First page"
+                      aria-label={t('amort.firstPage')}
                       className={stepClass}
                     >
                       «
@@ -192,7 +198,7 @@ export function ScheduleTable({
                   </PaginationItem>
                   <PaginationItem>
                     <PaginationPrevious
-                      aria-label="Previous page"
+                      aria-label={t('amort.previousPage')}
                       className={stepClass}
                     >
                       ‹
@@ -209,7 +215,7 @@ export function ScheduleTable({
                   ))}
                   <PaginationItem>
                     <PaginationNext
-                      aria-label="Next page"
+                      aria-label={t('amort.nextPage')}
                       className={stepClass}
                     >
                       ›
@@ -217,7 +223,7 @@ export function ScheduleTable({
                   </PaginationItem>
                   <PaginationItem>
                     <PaginationLast
-                      aria-label="Last page"
+                      aria-label={t('amort.lastPage')}
                       className={stepClass}
                     >
                       »
@@ -233,7 +239,7 @@ export function ScheduleTable({
           {paged ? (
             <div className="w-36">
               <NumberField
-                label="Go to year"
+                label={t('amort.goToYear')}
                 min={1}
                 max={Math.max(1, Math.ceil(total / PERIODS_PER_YEAR))}
                 value={goToYear}
@@ -266,7 +272,7 @@ export function ScheduleTable({
           >
             <div className="flex flex-col gap-1">
               <SelectLabel className="text-label font-medium text-muted">
-                Rows per page
+                {t('amort.rowsPerPage')}
               </SelectLabel>
               <SelectTrigger className="flex min-w-20 items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <SelectValue />
@@ -282,7 +288,7 @@ export function ScheduleTable({
                   value={String(size)}
                   className="cursor-default rounded-xs px-2 py-1 data-[highlighted]:bg-sunk data-[selected]:font-medium"
                 >
-                  {size === 'all' ? 'All' : size}
+                  {size === 'all' ? t('amort.all') : size}
                 </SelectItem>
               ))}
             </SelectContent>

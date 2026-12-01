@@ -1,11 +1,14 @@
 import type { ComparisonRow } from 'shared-calculations';
+import { useLocale, useT, type Locale, type MessageKey } from 'shared-i18n';
 import { currency, formatIsoDate } from './formatters';
 
 /** One column of a `ComparisonGrid`, after the fixed "Scenario" column. */
 export interface ComparisonColumn<Row> {
   id: string;
-  header: string;
-  render: (row: Row) => string;
+  /** Catalogue key of the column heading. */
+  header: MessageKey;
+  /** Formats the cell; `locale` is the active language (for dates). */
+  render: (row: Row, locale: Locale) => string;
 }
 
 export interface ComparisonGridProps<Row extends ComparisonRow> {
@@ -19,23 +22,23 @@ export interface ComparisonGridProps<Row extends ComparisonRow> {
 export const LOAN_COMPARISON_COLUMNS: ComparisonColumn<ComparisonRow>[] = [
   {
     id: 'monthlyPayment',
-    header: 'Monthly Payment',
+    header: 'compare.monthlyPayment',
     render: (row) => currency.format(row.monthlyPayment),
   },
   {
     id: 'totalInterest',
-    header: 'Total Interest',
+    header: 'compare.totalInterest',
     render: (row) => currency.format(row.totalInterest),
   },
   {
     id: 'totalCost',
-    header: 'Total Cost',
+    header: 'compare.totalCost',
     render: (row) => currency.format(row.totalCost),
   },
   {
     id: 'payoffDate',
-    header: 'Payoff Date',
-    render: (row) => formatIsoDate(row.payoffDate),
+    header: 'compare.payoffDate',
+    render: (row, locale) => formatIsoDate(row.payoffDate, locale),
   },
 ];
 
@@ -49,20 +52,22 @@ export function ComparisonGrid<Row extends ComparisonRow>({
   columns,
   scenarioNames,
 }: ComparisonGridProps<Row>) {
+  const t = useT();
+  const { locale } = useLocale();
   return (
     <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="num w-full border-collapse text-[14px]">
         <thead className="text-left">
           <tr>
             <th className="border-b border-line px-3.5 py-2.5 text-[13px] font-medium text-muted">
-              Scenario
+              {t('common.scenario')}
             </th>
             {columns.map((column) => (
               <th
                 key={column.id}
                 className="border-b border-line px-3.5 py-2.5 text-[13px] font-medium text-muted"
               >
-                {column.header}
+                {t(column.header)}
               </th>
             ))}
           </tr>
@@ -78,7 +83,7 @@ export function ComparisonGrid<Row extends ComparisonRow>({
               </td>
               {columns.map((column) => (
                 <td key={column.id} className="px-3.5 py-2.5">
-                  {column.render(row)}
+                  {column.render(row, locale)}
                 </td>
               ))}
             </tr>

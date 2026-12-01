@@ -11,12 +11,15 @@ export interface GlossaryFilter {
 
 /** Lowercase; "&" reads as "and"; punctuation becomes a space. */
 export function normalizeGlossaryText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9%.]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    text
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      // Keep the Myanmar block (U+1000–U+109F) so Burmese queries survive (spec 016).
+      .replace(/[^a-z0-9%.\u1000-\u109f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 const categoryOrder = (id: GlossaryCategoryId) =>

@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { useT } from 'shared-i18n';
 import type { ChipTone } from '../ds/chip';
 
 export interface DealValueProps extends Omit<
@@ -31,8 +32,9 @@ export const DealValue = forwardRef<HTMLButtonElement, DealValueProps>(
     { label, value, tone = 'default', className, type = 'button', ...props },
     ref,
   ) {
+    const t = useT();
     const isTotal = tone === 'total';
-    const shown = value ?? 'Add';
+    const shown = value ?? t('deal.add');
     return (
       <button
         ref={ref}
@@ -47,7 +49,7 @@ export const DealValue = forwardRef<HTMLButtonElement, DealValueProps>(
         {...props}
       >
         <span className="truncate text-[12px] font-medium text-muted sm:text-[12.5px]">
-          {isTotal ? 'Monthly payment' : label}
+          {isTotal ? t('field.monthlyPayment') : label}
         </span>
         <span
           className={`num truncate font-display font-semibold leading-tight ${
@@ -59,7 +61,7 @@ export const DealValue = forwardRef<HTMLButtonElement, DealValueProps>(
           {shown}
           {tone === 'err' ? (
             <span className="ml-1 font-body text-[12px] font-semibold">
-              · invalid
+              · {t('deal.invalid')}
             </span>
           ) : null}
         </span>

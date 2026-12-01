@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useT } from 'shared-i18n';
 import type { ExtraPaymentRule } from 'shared-calculations';
 import {
   Button,
   Card,
   currency,
   DateField,
-  formatIsoDate,
+  useFormatIsoDate,
   NumberField,
   SegmentedControl,
 } from 'shared-ui';
@@ -19,16 +20,6 @@ export interface ExtraPaymentPanelProps {
 
 type Kind = 'recurring' | 'oneTime';
 
-const KINDS = [
-  { value: 'recurring', label: 'Recurring' },
-  { value: 'oneTime', label: 'One-time' },
-] as const;
-
-const timing = (rule: ExtraPaymentRule) =>
-  rule.kind === 'recurring'
-    ? `Monthly from payment ${rule.startPeriod}`
-    : `On ${formatIsoDate(rule.date)}`;
-
 /**
  * Add, list and remove recurring or one-time extra principal payments (spec 001 FR-007),
  * as a labeled, aligned form and a tidy list (spec 011 US2, FR-004–FR-009).
@@ -37,6 +28,16 @@ export function ExtraPaymentPanel({
   extraPayments,
   onChange,
 }: ExtraPaymentPanelProps) {
+  const t = useT();
+  const formatIsoDate = useFormatIsoDate();
+  const KINDS = [
+    { value: 'recurring', label: t('amort.kindRecurring') },
+    { value: 'oneTime', label: t('amort.kindOneTime') },
+  ] as const;
+  const timing = (rule: ExtraPaymentRule) =>
+    rule.kind === 'recurring'
+      ? t('amort.monthlyFrom', { n: rule.startPeriod })
+      : t('amort.onDate', { date: formatIsoDate(rule.date) });
   const [kind, setKind] = useState<Kind>('recurring');
   const [amount, setAmount] = useState<number | null>(100);
   const [date, setDate] = useState<string | null>(
@@ -68,42 +69,48 @@ export function ExtraPaymentPanel({
         as="form"
         padding="md"
         onSubmit={addRule}
-        aria-label="Add an extra payment"
+        aria-label={t('amort.addExtra')}
       >
         <div className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-[auto_minmax(12rem,1fr)_minmax(12rem,1fr)_auto] sm:items-end">
           <SegmentedControl
-            label="Type"
+            label={t('amort.type')}
             showLabel
             value={kind}
             options={KINDS}
             onValueChange={setKind}
           />
           <NumberField
-            label="Amount"
+            label={t('amort.amount')}
             variant="currency"
             min={0}
             value={amount}
             onValueChange={setAmount}
           />
           {kind === 'oneTime' ? (
-            <DateField label="Date" value={date} onValueChange={setDate} />
+            <DateField
+              label={t('amort.date')}
+              value={date}
+              onValueChange={setDate}
+            />
           ) : (
             <div className="flex flex-col gap-1.5">
-              <span className="text-label font-medium text-muted">When</span>
+              <span className="text-label font-medium text-muted">
+                {t('amort.when')}
+              </span>
               <span className="flex min-h-[42px] items-center rounded-sm bg-sunk px-3 text-[14px] text-fg">
-                Every month, starting with payment 1
+                {t('amort.everyMonth')}
               </span>
             </div>
           )}
           <Button type="submit" variant="primary" className="h-[42px] px-5">
-            Add
+            {t('amort.add')}
           </Button>
         </div>
       </Card>
 
       {extraPayments.length > 0 ? (
         <ul
-          aria-label="Extra payments"
+          aria-label={t('amort.extraList')}
           className="m-0 flex list-none flex-col p-0"
         >
           {extraPayments.map((rule) => {
@@ -115,7 +122,9 @@ export function ExtraPaymentPanel({
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2.5 last:border-b-0"
               >
                 <span className="rounded-full bg-sunk px-2.5 py-0.5 text-[12px] font-semibold text-fg">
-                  {rule.kind === 'recurring' ? 'Monthly' : 'One-time'}
+                  {rule.kind === 'recurring'
+                    ? t('amort.badgeMonthly')
+                    : t('amort.badgeOneTime')}
                 </span>
                 <span className="num text-[15px] font-semibold text-fg">
                   {money}
@@ -125,10 +134,10 @@ export function ExtraPaymentPanel({
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={`Remove extra payment of ${money}`}
+                  aria-label={t('amort.removeExtra', { amount: money })}
                   onClick={() => removeRule(rule.id)}
                 >
-                  Remove
+                  {t('amort.remove')}
                 </Button>
               </li>
             );
@@ -139,7 +148,7 @@ export function ExtraPaymentPanel({
           data-testid="extra-payments-empty"
           className="m-0 text-small text-muted"
         >
-          Add a recurring or one-time payment to pay the loan down faster.
+          {t('amort.extraEmpty')}
         </p>
       )}
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useT, useTx } from 'shared-i18n';
 import type { FieldError } from 'shared-calculations';
 import { useDealEdits, useScenarios } from 'shared-data-access';
 import { Button } from '../ds/button';
@@ -36,8 +37,16 @@ export interface DealSheetProps {
   totalCashInvested?: number | null;
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const id = `deal-group-${title.toLowerCase().replace(/\s+/g, '-')}`;
+function Group({
+  id: groupId,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  const id = `deal-group-${groupId}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <Eyebrow as="h3" id={id} className="m-0">
@@ -62,6 +71,8 @@ export function DealSheet({
   scrub = true,
   totalCashInvested,
 }: DealSheetProps) {
+  const t = useT();
+  const tx = useTx();
   const { activeScenario: scenario } = useScenarios();
   const { editDeal, editRental, endGesture } = useDealEdits();
   const { state, close } = useDealSheet();
@@ -117,17 +128,15 @@ export function DealSheet({
         close();
       }}
       title={
-        setupMode ? 'Welcome, set up this deal' : `${scenario.name} · deal`
-      }
-      description={
         setupMode
-          ? 'Enter the property and loan. You can change anything later from the strip.'
-          : undefined
+          ? t('deal.setupTitle')
+          : t('deal.sheetTitle', { name: scenario.name })
       }
+      description={setupMode ? t('deal.setupDescription') : undefined}
       headerActions={
         setupMode ? null : (
           <Button variant="primary" size="sm" onClick={done}>
-            Done
+            {t('deal.done')}
           </Button>
         )
       }
@@ -141,14 +150,14 @@ export function DealSheet({
                 close();
               }}
             >
-              Skip for now
+              {t('deal.skip')}
             </Button>
             <Button
               variant="primary"
               onClick={done}
               disabled={!setup.canFinish}
             >
-              Done
+              {t('deal.done')}
             </Button>
           </>
         ) : null
@@ -164,11 +173,11 @@ export function DealSheet({
           <b className="num font-semibold text-fg">
             {headline.value != null
               ? headline.format(headline.value)
-              : headline.naReason}
+              : tx(headline.naReason ?? '')}
           </b>
         </p>
       ) : null}
-      <Group title="Property">
+      <Group id="property" title={t('deal.groupProperty')}>
         <PropertyFields
           scenario={scenario}
           errors={errors}
@@ -176,7 +185,7 @@ export function DealSheet({
           scrub={scrub}
         />
       </Group>
-      <Group title="Loan">
+      <Group id="loan" title={t('deal.groupLoan')}>
         <LoanFields
           scenario={scenario}
           errors={errors}
@@ -185,7 +194,7 @@ export function DealSheet({
           scrub={scrub}
         />
       </Group>
-      <Group title="Monthly costs">
+      <Group id="monthly-costs" title={t('deal.groupMonthly')}>
         <MonthlyCostFields
           scenario={scenario}
           errors={errors}
@@ -218,7 +227,7 @@ export function DealSheet({
           scrub={scrub}
         />
       </Group>
-      <Group title="Rental">
+      <Group id="rental" title={t('deal.groupRental')}>
         <RentalInputsPanel
           rental={scenario.rental ?? null}
           errors={errors.filter((e) => e.field.startsWith('rental.'))}

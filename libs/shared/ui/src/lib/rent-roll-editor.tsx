@@ -15,6 +15,7 @@ import {
   type RentalAssumptions,
   type RentUnit,
 } from 'shared-calculations';
+import { useT, useTx } from 'shared-i18n';
 import type { RentalPatch } from 'shared-data-access';
 import { Button } from './ds/button';
 import { currency } from './formatters';
@@ -45,6 +46,8 @@ export function RentRollEditor({
   errors,
   onChange,
 }: RentRollEditorProps) {
+  const t = useT();
+  const tx = useTx();
   const units = rental ? normalizeUnits(rental) : [];
   const owner = rental ? hasOwnerUnit(rental) : false;
   // Cards for 2+ units, or for one unit the owner lives in (spec 012 US3).
@@ -61,12 +64,10 @@ export function RentRollEditor({
         disabled={rental == null || atMax}
         onClick={() => onChange((r) => addUnit(r))}
       >
-        + Add unit
+        {t('rentRoll.addUnit')}
       </Button>
       {atMax ? (
-        <p className="m-0 text-[12.5px] text-muted">
-          Rent rolls cover 1–4 unit homes.
-        </p>
+        <p className="m-0 text-[12.5px] text-muted">{t('rentRoll.maxUnits')}</p>
       ) : null}
     </div>
   );
@@ -80,7 +81,7 @@ export function RentRollEditor({
         className="flex flex-col gap-2"
       >
         <NumberField
-          label="Monthly rent"
+          label={t('rentRoll.monthlyRent')}
           variant="currency"
           min={0}
           value={rental?.grossMonthlyRent ?? null}
@@ -124,7 +125,7 @@ export function RentRollEditor({
       className="flex flex-col gap-3"
     >
       <ul
-        aria-label="Rent roll"
+        aria-label={t('rentRoll.label')}
         className="m-0 flex list-none flex-col gap-3 p-0"
       >
         {units.map((unit, index) => (
@@ -148,7 +149,7 @@ export function RentRollEditor({
       </ul>
       {rollError ? (
         <p role="alert" className="m-0 text-[12.5px] font-medium text-bad">
-          {rollError}
+          {tx(rollError)}
         </p>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -157,11 +158,13 @@ export function RentRollEditor({
           data-testid="rent-roll-total"
           className="num m-0 text-right text-[14px] text-fg"
         >
-          Total rent{' '}
-          <span className="font-semibold">{currency.format(total)}/mo</span>
+          {t('rentRoll.totalRent')}{' '}
+          <span className="font-semibold">
+            {t('rentRoll.perMonth', { amount: currency.format(total) })}
+          </span>
           {owner ? (
             <span className="block text-[12.5px] text-muted">
-              while living there {currency.format(living)}/mo
+              {t('rentRoll.whileLiving', { amount: currency.format(living) })}
             </span>
           ) : null}
         </p>
@@ -169,7 +172,7 @@ export function RentRollEditor({
       {owner && rental ? (
         <div className="max-w-60">
           <NumberField
-            label="Move out after (years)"
+            label={t('rentRoll.moveOutAfter')}
             min={1}
             max={30}
             step={1}
@@ -177,7 +180,7 @@ export function RentRollEditor({
             onValueChange={(value) =>
               onChange((r) => (r ? { ...r, moveOutYears: value ?? 1 } : r))
             }
-            description="Projections switch to the full rent after this."
+            description={t('rentRoll.moveOutHint')}
             error={
               errors.find((e) => e.field === 'rental.moveOutYears')?.message
             }
@@ -209,9 +212,11 @@ function UnitCard({
   onUpdate: (patch: UnitPatch) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
+  const tx = useTx();
   const nameId = `unit-${unit.id}-name`;
   const nameError = errorAt(errors, index, 'name');
-  const groupName = unit.name.trim() || `Unit ${index + 1}`;
+  const groupName = unit.name.trim() || t('rentRoll.unitN', { n: index + 1 });
   return (
     <div
       role="group"
@@ -222,7 +227,7 @@ function UnitCard({
       <div className="col-span-2 flex items-end gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <label htmlFor={nameId} className="text-label font-medium text-muted">
-            Name
+            {t('rentRoll.name')}
           </label>
           <input
             id={nameId}
@@ -235,7 +240,7 @@ function UnitCard({
           />
           {nameError ? (
             <p className="m-0 text-[12.5px] font-medium text-bad">
-              {nameError}
+              {tx(nameError)}
             </p>
           ) : null}
         </div>
@@ -243,10 +248,10 @@ function UnitCard({
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Remove ${groupName}`}
+            aria-label={t('rentRoll.removeUnit', { name: groupName })}
             onClick={onRemove}
           >
-            Remove
+            {t('rentRoll.remove')}
           </Button>
         ) : null}
       </div>
@@ -257,7 +262,7 @@ function UnitCard({
         {unit.ownerOccupied ? (
           <>
             <NumberField
-              label="Rent after move-out"
+              label={t('rentRoll.rentAfterMoveOut')}
               variant="currency"
               min={0}
               value={unit.rentAfterMoveOut}
@@ -265,12 +270,12 @@ function UnitCard({
               error={errorAt(errors, index, 'rentAfterMoveOut')}
             />
             <p className="m-0 mt-1.5 text-[12.5px] text-muted">
-              Rent while you live here: $0
+              {t('rentRoll.rentWhileLiving')}
             </p>
           </>
         ) : (
           <NumberField
-            label="Rent"
+            label={t('rentRoll.rent')}
             variant="currency"
             min={0}
             value={unit.rent}
@@ -280,7 +285,7 @@ function UnitCard({
         )}
       </div>
       <NumberField
-        label="Beds"
+        label={t('rentRoll.beds')}
         min={0}
         max={10}
         step={1}
@@ -288,7 +293,7 @@ function UnitCard({
         onValueChange={(value) => onUpdate({ bedrooms: value })}
       />
       <NumberField
-        label="Baths"
+        label={t('rentRoll.baths')}
         min={0}
         max={10}
         step={0.5}
@@ -299,7 +304,7 @@ function UnitCard({
           `max`, so an out-of-range value shows the validation message (as the rental panel). */}
       <div className="col-span-2">
         <NumberField
-          label="Vacancy"
+          label={t('rentRoll.vacancy')}
           suffix="%"
           min={0}
           step={0.5}
@@ -307,7 +312,7 @@ function UnitCard({
           onValueChange={(value) => onUpdate({ vacancyPct: value })}
           description={
             unit.vacancyPct == null
-              ? `Empty uses the overall ${overallVacancy}%.`
+              ? t('rentRoll.vacancyDefault', { pct: overallVacancy })
               : undefined
           }
           error={errorAt(errors, index, 'vacancyPct')}
@@ -325,6 +330,7 @@ function OwnerCheckbox({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const t = useT();
   return (
     <label className="flex w-fit cursor-pointer items-center gap-2 text-[14px] text-fg">
       <Checkbox
@@ -336,7 +342,7 @@ function OwnerCheckbox({
           ✓
         </CheckboxIndicator>
       </Checkbox>
-      I live here
+      {t('rentRoll.iLiveHere')}
     </label>
   );
 }

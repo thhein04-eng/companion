@@ -1,15 +1,25 @@
 import type { SaleResult } from 'deal-analyzer-calculations';
+import {
+  tPlural,
+  translate,
+  useT,
+  useTx,
+  type MessageKey,
+  type TFunction,
+} from 'shared-i18n';
 import { currency, percent2, tableClass, tdClass } from 'shared-ui';
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** "Sale after 7 years", "Sale after 7 yr 6 mo" or "Sale after 90 months" (contracts § SaleSummary). */
-export function saleHeading(exitMonth: number, unit: 'years' | 'months'): string {
-  if (unit === 'months') return `Sale after ${plural(exitMonth, 'month')}`;
+export function saleHeading(
+  exitMonth: number,
+  unit: 'years' | 'months',
+  t: TFunction = (key, params) => translate('en', key, params),
+): string {
+  if (unit === 'months') return tPlural(t, 'sale.afterMonths', exitMonth);
   const y = Math.floor(exitMonth / 12);
   const m = exitMonth % 12;
-  if (m === 0) return `Sale after ${plural(y, 'year')}`;
-  return y === 0 ? `Sale after ${m} mo` : `Sale after ${y} yr ${m} mo`;
+  if (m === 0) return tPlural(t, 'sale.afterYears', y);
+  return y === 0 ? t('sale.afterMo', { m }) : t('sale.afterYrMo', { y, m });
 }
 
 /** Signed currency with a true minus sign; −0 (a negated $0) shows as "$0.00". */
@@ -20,11 +30,14 @@ export function signedMoney(n: number): string {
 
 const VERDICT: Record<
   SaleResult['verdict'],
-  { label: string; className: string }
+  { label: MessageKey; className: string }
 > = {
-  profit: { label: 'Profit', className: 'bg-good-soft text-good' },
-  loss: { label: 'Loss', className: 'bg-bad-soft text-bad' },
-  'break-even': { label: 'Break-even', className: 'border-line bg-sunk text-fg' },
+  profit: { label: 'sale.profit', className: 'bg-good-soft text-good' },
+  loss: { label: 'sale.loss', className: 'bg-bad-soft text-bad' },
+  'break-even': {
+    label: 'sale.breakEvenVerdict',
+    className: 'border-line bg-sunk text-fg',
+  },
 };
 
 type Row = {
@@ -43,27 +56,55 @@ export function SaleSummary({
   result: SaleResult;
   unit: 'years' | 'months';
 }) {
+  const t = useT();
+  const tx = useTx();
   const nonRental = result.mode === 'non-rental';
   const verdict = VERDICT[result.verdict];
   const ret = result.returnOnCash;
   const rows: Row[] = [
-    { id: 'sale-price', label: 'Projected sale price', value: currency.format(result.salePrice) },
-    { id: 'sale-selling-costs', label: 'Selling costs', value: signedMoney(-result.sellingCosts) },
-    { id: 'sale-balance', label: 'Remaining loan balance', value: signedMoney(-result.remainingBalance) },
-    { id: 'sale-net-proceeds', label: 'Net sale proceeds', value: signedMoney(result.netSaleProceeds), tone: 'total' },
+    {
+      id: 'sale-price',
+      label: t('sale.rowPrice'),
+      value: currency.format(result.salePrice),
+    },
+    {
+      id: 'sale-selling-costs',
+      label: t('sale.rowSelling'),
+      value: signedMoney(-result.sellingCosts),
+    },
+    {
+      id: 'sale-balance',
+      label: t('sale.rowBalance'),
+      value: signedMoney(-result.remainingBalance),
+    },
+    {
+      id: 'sale-net-proceeds',
+      label: t('sale.rowNetProceeds'),
+      value: signedMoney(result.netSaleProceeds),
+      tone: 'total',
+    },
     {
       id: 'sale-cash-flow',
-      label: 'Cumulative cash flow',
+      label: t('sale.rowCashFlow'),
       value: signedMoney(result.cumulativeCashFlow),
-      note: nonRental ? 'No rental: cash flow not included' : 'After debt service and extra principal',
+      note: nonRental ? t('sale.noRentalNote') : t('sale.afterDebtNote'),
     },
-    { id: 'sale-invested', label: 'Total cash invested', value: signedMoney(-result.totalCashInvested) },
-    { id: 'sale-profit', label: 'Total net profit', value: signedMoney(result.totalNetProfit), tone: 'total' },
+    {
+      id: 'sale-invested',
+      label: t('sale.rowInvested'),
+      value: signedMoney(-result.totalCashInvested),
+    },
+    {
+      id: 'sale-profit',
+      label: t('sale.rowTotalProfit'),
+      value: signedMoney(result.totalNetProfit),
+      tone: 'total',
+    },
     {
       id: 'sale-return',
-      label: 'Return on cash invested',
-      value: ret.value == null ? 'N/A' : percent2.format(ret.value),
-      note: ret.naReason ?? undefined,
+      label: t('sale.rowReturn'),
+      value: ret.value == null ? t('da.na') : percent2.format(ret.value),
+      note: ret.naReason ? tx(ret.naReason) : undefined,
     },
   ];
 
@@ -71,20 +112,18 @@ export function SaleSummary({
     <div data-testid="sale-summary" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="m-0 font-display text-h3 font-semibold text-fg">
-          {saleHeading(result.exitMonth, unit)}
+          {saleHeading(result.exitMonth, unit, t)}
         </h3>
         <span
           data-testid="sale-verdict"
           className={`inline-flex items-center rounded-full border border-transparent px-3 py-1 text-[13px] font-semibold ${verdict.className}`}
         >
-          {verdict.label}
+          {t(verdict.label)}
         </span>
       </div>
       <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-surface">
         <table className={tableClass}>
-          <caption className="sr-only">
-            Sale waterfall: from sale price to total net profit
-          </caption>
+          <caption className="sr-only">{t('sale.waterfallCaption')}</caption>
           <tbody>
             {rows.map((row) => (
               <tr
@@ -120,15 +159,10 @@ export function SaleSummary({
         </table>
       </div>
       {nonRental ? (
-        <p className="m-0 text-small text-muted">
-          Excludes holding costs (mortgage payments, tax, insurance, HOA).
-        </p>
+        <p className="m-0 text-small text-muted">{t('sale.excludesHolding')}</p>
       ) : null}
       {result.forcedAppreciationNote ? (
-        <p className="m-0 text-small text-muted">
-          Hold &amp; Exit&apos;s sale price also includes forced appreciation;
-          this page compounds the purchase price only.
-        </p>
+        <p className="m-0 text-small text-muted">{t('sale.forcedNote')}</p>
       ) : null}
     </div>
   );

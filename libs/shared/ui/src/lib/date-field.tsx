@@ -1,5 +1,7 @@
 'use client';
 
+import { useT, useTx } from 'shared-i18n';
+
 import {
   Field,
   FieldDescription,
@@ -46,6 +48,8 @@ export function DateField({
   description,
   error,
 }: DateFieldProps) {
+  const t = useT();
+  const tx = useTx();
   return (
     <Field invalid={error ? true : undefined} className="flex flex-col gap-1.5">
       <FieldLabel className="text-label font-medium text-muted">
@@ -64,7 +68,7 @@ export function DateField({
           className="flex flex-1 items-center gap-0.5 py-2 outline-none"
         />
         <DatePickerTrigger
-          aria-label={`Choose date for ${label}`}
+          aria-label={t('common.chooseDateFor', { label })}
           className="flex size-8 cursor-pointer items-center justify-center rounded-xs text-muted hover:bg-sunk hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
         >
           <CalendarIcon className="size-[18px]" />
@@ -78,11 +82,17 @@ export function DateField({
           className="z-[70] flex flex-col gap-2 rounded-lg border border-line bg-surface p-3.5 text-fg shadow-float"
         >
           <div className="flex items-center justify-between gap-2">
-            <CalendarPrevious aria-label="Previous month" className={stepClass}>
+            <CalendarPrevious
+              aria-label={t('common.previousMonth')}
+              className={stepClass}
+            >
               ‹
             </CalendarPrevious>
             <CalendarHeading className="m-0 font-display text-[15px] font-semibold" />
-            <CalendarNext aria-label="Next month" className={stepClass}>
+            <CalendarNext
+              aria-label={t('common.nextMonth')}
+              className={stepClass}
+            >
               ›
             </CalendarNext>
           </div>
@@ -113,7 +123,7 @@ export function DateField({
       ) : null}
       {error ? (
         <FieldError match className="text-[12.5px] font-medium text-bad">
-          {error}
+          {tx(error)}
         </FieldError>
       ) : null}
     </Field>

@@ -46,6 +46,10 @@ Import only from the package name (`'deal-analyzer-ui'`), never from a deep path
   tint plus text cues, read cell by cell with the arrow keys), its measure, column-variable and step
   controls, and `MaxOfferCard` (the target and the Max Allowable Offer with "Use this price").
   `useSensitivityEditor` saves the target on the scenario without an undo entry.
+- Spec 016: every view and card reads its text through `useT()`. The glossary keeps the English
+  entries as the source and adds a Burmese overlay per entry id (`glossary-my-*.ts`, merged by
+  `glossary-localize.ts`); a test fails if an entry has no Burmese text. Searching finds the
+  Burmese name and still the English name and aliases.
 - Every view renders the spec 010 `DealStrip` from `shared-ui` instead of inline Loan,
   Real-estate costs and Rental sections.
 

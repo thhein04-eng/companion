@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { GLOSSARY_ENTRIES } from './glossary-entries';
+import { useT, type MessageKey } from 'shared-i18n';
+import { useGlossaryEntries } from './glossary-localize';
 import { GLOSSARY_ROUTES, type GlossaryEntry } from './glossary-types';
-
-const BY_ID = new Map(GLOSSARY_ENTRIES.map((e) => [e.id, e]));
 
 const LABEL =
   'm-0 text-[12px] font-semibold uppercase tracking-wide text-muted';
@@ -15,6 +14,9 @@ export function GlossaryEntryCard({
   entry: GlossaryEntry;
   highlighted: boolean;
 }) {
+  const t = useT();
+  const entries = useGlossaryEntries();
+  const byId = new Map(entries.map((e) => [e.id, e]));
   return (
     <article
       id={entry.id}
@@ -39,13 +41,13 @@ export function GlossaryEntryCard({
       <p className="m-0 text-fg">{entry.definition}</p>
 
       <div className="flex flex-col gap-1">
-        <h4 className={LABEL}>Why it matters</h4>
+        <h4 className={LABEL}>{t('glossary.whyItMatters')}</h4>
         <p className="m-0 text-small text-muted">{entry.purpose}</p>
       </div>
 
       {entry.formula ? (
         <div className="flex flex-col gap-1">
-          <h4 className={LABEL}>Formula</h4>
+          <h4 className={LABEL}>{t('glossary.formula')}</h4>
           <pre className="m-0 whitespace-pre-wrap break-words rounded-lg bg-sunk p-3 font-mono text-[13px] text-fg">
             {entry.formula.join('\n')}
           </pre>
@@ -54,7 +56,7 @@ export function GlossaryEntryCard({
 
       {entry.example ? (
         <div className="flex flex-col gap-1">
-          <h4 className={LABEL}>Example</h4>
+          <h4 className={LABEL}>{t('glossary.example')}</h4>
           <p className="m-0 text-small text-fg">
             {entry.example.inputs}: <strong>{entry.example.result}</strong>
           </p>
@@ -63,7 +65,7 @@ export function GlossaryEntryCard({
 
       {entry.notes?.length ? (
         <div className="flex flex-col gap-1">
-          <h4 className={LABEL}>Notes</h4>
+          <h4 className={LABEL}>{t('glossary.notes')}</h4>
           <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-small text-muted">
             {entry.notes.map((n) => (
               <li key={n}>{n}</li>
@@ -74,27 +76,27 @@ export function GlossaryEntryCard({
 
       <div className="flex flex-col gap-1 text-small">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-muted">Used on:</span>
+          <span className="text-muted">{t('glossary.usedOn')}</span>
           {entry.usedOn.map((r) => (
             <Link
               key={r}
               href={GLOSSARY_ROUTES[r].href}
               className="text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              {GLOSSARY_ROUTES[r].label}
+              {t(`glossary.route.${r}` as MessageKey)}
             </Link>
           ))}
         </div>
         {entry.related?.length ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-muted">Related:</span>
+            <span className="text-muted">{t('glossary.related')}</span>
             {entry.related.map((id) => (
               <a
                 key={id}
                 href={`#${id}`}
                 className="text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                {BY_ID.get(id)?.name ?? id}
+                {byId.get(id)?.name ?? id}
               </a>
             ))}
           </div>

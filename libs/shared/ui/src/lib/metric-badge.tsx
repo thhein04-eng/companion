@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useT, useTx } from 'shared-i18n';
 import { Ripple } from './ds/ripple';
 
 export type MetricBadgeTone = 'neutral' | 'positive' | 'negative';
@@ -38,9 +39,11 @@ export function MetricBadge({
   naReason,
   tone = 'neutral',
 }: MetricBadgeProps) {
+  const t = useT();
+  const tx = useTx();
   const isNa = value == null;
   const formatted = isNa
-    ? 'N/A'
+    ? t('da.na')
     : new Intl.NumberFormat('en-US', {
         style: 'percent',
         minimumFractionDigits: fractionDigits,
@@ -51,7 +54,7 @@ export function MetricBadge({
   return (
     <span
       data-testid={`badge-${kebab(label)}`}
-      title={isNa && naReason ? naReason : undefined}
+      title={isNa && naReason ? tx(naReason) : undefined}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] ${toneClasses[effectiveTone]}`}
     >
       <span className="font-medium">{label}</span>
@@ -59,19 +62,24 @@ export function MetricBadge({
         <span className="num font-semibold">{formatted}</span>
       </Ripple>
       {effectiveTone === 'negative' ? (
-        <span className="text-[12px] font-semibold">▼ Negative</span>
+        <span className="text-[12px] font-semibold">
+          {t('common.negative')}
+        </span>
       ) : null}
-      {isNa && naReason ? <span className="sr-only">{naReason}</span> : null}
+      {isNa && naReason ? (
+        <span className="sr-only">{tx(naReason)}</span>
+      ) : null}
     </span>
   );
 }
 
 /** Groups badges and politely announces real-time changes to screen readers. */
 export function MetricBadgeGroup({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
     <div
       role="group"
-      aria-label="Key deal metrics"
+      aria-label={t('common.keyDealMetrics')}
       aria-live="polite"
       className="flex flex-wrap items-center gap-2"
     >

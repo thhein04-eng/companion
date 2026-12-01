@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useLocale, useT } from 'shared-i18n';
 import { buildBalanceSeries } from 'amortization-calculations';
 import type { AmortizationSchedule } from 'shared-calculations';
 import {
@@ -18,6 +19,8 @@ export interface BalanceChartProps {
 
 /** Remaining balance over time, with a muted baseline when extra payments exist (US1, FR-001). */
 export function BalanceChart({ schedule, baseline = null }: BalanceChartProps) {
+  const t = useT();
+  const { locale } = useLocale();
   const data = useMemo(
     () => buildBalanceSeries(schedule, baseline),
     [schedule, baseline],
@@ -26,31 +29,33 @@ export function BalanceChart({ schedule, baseline = null }: BalanceChartProps) {
     () =>
       baseline
         ? [
-            { key: 'balance', label: 'With extra payments', color: 1 },
+            { key: 'balance', label: t('amort.withExtra'), color: 1 },
             {
               key: 'baseline',
-              label: 'Baseline',
+              label: t('amort.baseline'),
               color: 'muted',
               emphasis: 'context',
             },
           ]
-        : [{ key: 'balance', label: 'Balance', color: 1 }],
-    [baseline],
+        : [{ key: 'balance', label: t('amort.balance'), color: 1 }],
+    [baseline, t],
   );
   const lastPeriod = data.length - 1;
   const xTickValues = useMemo(() => yearTicks(lastPeriod), [lastPeriod]);
 
   return (
     <LineChart
-      title="Remaining balance"
+      title={t('amort.chartBalance')}
       data-testid="chart-balance"
       data={data}
       series={series}
       xTickValues={xTickValues}
       formatters={{
-        x: (n) => formatYear(data[n]?.date ?? ''),
+        x: (n) => formatYear(data[n]?.date ?? '', locale),
         tooltipX: (n) =>
-          n === 0 ? 'Start' : formatMonthYear(data[n]?.date ?? ''),
+          n === 0
+            ? t('chart.start')
+            : formatMonthYear(data[n]?.date ?? '', locale),
         y: formatCompactCurrency,
         tooltipY: formatUsd,
       }}

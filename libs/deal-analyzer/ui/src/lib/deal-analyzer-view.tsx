@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import {
   compareScenarios,
@@ -37,6 +38,7 @@ import { IncomeExpenseCard } from './income-expense-card';
 
 /** The Rental Deal Analyzer page (spec 002), rendered at `/deal-analyzer`. */
 export function DealAnalyzerView() {
+  const t = useT();
   const { scenarios, activeScenario } = useScenarios();
   const { editRental } = useDealEdits();
 
@@ -96,14 +98,14 @@ export function DealAnalyzerView() {
       <DealStrip
         profile={DEAL_ANALYZER_PROFILE}
         headline={{
-          label: 'Cash flow',
+          label: t('da.cashFlow'),
           value: analysis?.cashFlow.monthly ?? null,
           naReason: !validation.valid
-            ? 'Fix the loan inputs to see cash flow.'
+            ? t('da.cashFlowFixLoan')
             : activeScenario.rental
-              ? 'Fix the rental inputs to see cash flow.'
-              : 'Add rent to see cash flow.',
-          format: (n) => `${currency.format(n)}/mo`,
+              ? t('da.cashFlowFixRental')
+              : t('da.cashFlowAddRent'),
+          format: (n) => t('da.perMonth', { amount: currency.format(n) }),
           betterWhen: 'higher',
         }}
         errors={errors}
@@ -111,17 +113,21 @@ export function DealAnalyzerView() {
         sheet={{ totalCashInvested: analysis?.totalCashInvested ?? null }}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Rental Deal Analyzer"
-        lede="Analyze a rental's cash flow, returns, and rules of thumb."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('da.title')}
+        lede={t('da.lede')}
       />
 
       {activeScenario.homePrice != null || analysis ? (
         <MetricBadgeGroup>
-          <MetricBadge label="LTV" value={ltv.value} naReason={ltv.naReason} />
+          <MetricBadge
+            label={t('amort.ltv')}
+            value={ltv.value}
+            naReason={ltv.naReason}
+          />
           {coc ? (
             <MetricBadge
-              label="Cash-on-Cash"
+              label={t('da.cashOnCash')}
               value={coc.value}
               naReason={coc.naReason}
               tone={
@@ -138,8 +144,8 @@ export function DealAnalyzerView() {
 
       <Section>
         <SectionHeader
-          title="Deal analyzer"
-          lede="Income, expenses, returns and rules of thumb for this deal."
+          title={t('da.sectionTitle')}
+          lede={t('da.sectionLede')}
         />
         {analysis ? (
           <>
@@ -153,11 +159,12 @@ export function DealAnalyzerView() {
             errors={errors}
             message={
               !validation.valid
-                ? 'Fix the loan inputs to see the deal analysis.'
+                ? t('da.fixLoanAnalysis')
                 : activeScenario.rental
-                  ? 'Fix the rental inputs to see the deal analysis.'
-                  : 'Add rent to see the deal analysis.'
+                  ? t('da.fixRentalAnalysis')
+                  : t('da.addRentAnalysis')
             }
+            fix={!validation.valid || Boolean(activeScenario.rental)}
           />
         )}
       </Section>
@@ -165,8 +172,8 @@ export function DealAnalyzerView() {
       {activeScenario.rental ? (
         <Section>
           <SectionHeader
-            title="Projection assumptions"
-            lede="Annual growth used by the multi-year charts below."
+            title={t('da.projectionTitle')}
+            lede={t('da.projectionLede')}
           />
           <GrowthFields
             rental={activeScenario.rental}
@@ -185,7 +192,7 @@ export function DealAnalyzerView() {
 
       {comparison ? (
         <Section>
-          <SectionHeader title="Compare scenarios" />
+          <SectionHeader title={t('da.compareTitle')} />
           <ComparisonGrid
             comparison={comparison}
             columns={DEAL_COMPARISON_COLUMNS}

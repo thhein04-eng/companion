@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { colorVar, type ColorToken } from './types';
 
 export interface LegendItem {
@@ -10,9 +11,10 @@ export interface LegendItem {
 
 /** One wrapping row of swatch + label. Labels use secondary ink, never the series color. */
 export function Legend({ items }: { items: LegendItem[] }) {
+  const t = useT();
   return (
     <ul
-      aria-label="Legend"
+      aria-label={t('chart.legend')}
       className="m-0 flex list-none flex-wrap gap-x-[14px] gap-y-1 p-0 text-small"
     >
       {items.map((item) => (

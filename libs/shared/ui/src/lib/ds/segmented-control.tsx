@@ -13,7 +13,12 @@ export interface SegmentedControlProps<T extends string> {
   showLabel?: boolean;
   /** The checked value, or `null` to check nothing (e.g. a custom value). */
   value: T | null;
-  options: readonly { value: T; label: string }[];
+  options: readonly {
+    value: T;
+    label: string;
+    /** Language of `label` when it differs from the page's (e.g. a language switcher). */
+    lang?: string;
+  }[];
   onValueChange: (value: T) => void;
   'data-testid'?: string;
 }
@@ -48,6 +53,8 @@ export function SegmentedControl<T extends string>({
         <SegmentedControlItem
           key={option.value}
           value={option.value}
+          lang={option.lang}
+          data-value={option.value}
           className="flex cursor-pointer items-center rounded-sm px-3 text-[14px] text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent transition-colors data-[checked]:bg-ink data-[checked]:font-medium data-[checked]:text-ink-fg motion-reduce:transition-none"
         >
           {option.label}

@@ -79,6 +79,9 @@
       "path": "../../libs/shared/ui"
     },
     {
+      "path": "../../libs/shared/i18n"
+    },
+    {
       "path": "../../libs/shared/data-access"
     }
   ]

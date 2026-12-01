@@ -32,6 +32,9 @@
     },
     {
       "path": "./libs/shared/charts"
+    },
+    {
+      "path": "./libs/shared/i18n"
     }
   ],
   "compilerOptions": {}

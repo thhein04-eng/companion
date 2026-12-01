@@ -21,7 +21,8 @@
   },
   "private": true,
   "dependencies": {
-    "@ui-sdk/react": "0.1.0-beta.1"
+    "@ui-sdk/react": "0.1.0-beta.1",
+    "shared-i18n": "*"
   },
   "peerDependencies": {
     "react": "^19.0.0",

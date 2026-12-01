@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useT, useTx } from 'shared-i18n';
 import {
-  DEAL_FIELD_LABELS,
   formatDealField,
   formatRentWithUnits,
   hasOwnerUnit,
@@ -18,6 +18,7 @@ import {
 import { Button } from '../ds/button';
 import type { ChipTone } from '../ds/chip';
 import { DealValue } from './deal-value';
+import { useDealLabels } from './deal-labels';
 import { Popover } from '../ds/popover';
 import { DownPaymentField } from '../cost-breakdown-panel';
 import { currency } from '../formatters';
@@ -53,10 +54,11 @@ export function HeadlinePreview({
   headline: Headline;
   atOpen: number | null;
 }) {
+  const tx = useTx();
   if (headline.value == null) {
     return headline.naReason ? (
       <p className="m-0 text-small text-muted" data-testid="headline-preview">
-        {headline.naReason}
+        {tx(headline.naReason)}
       </p>
     ) : null;
   }
@@ -91,6 +93,8 @@ export function ChipPopover({
   payment,
   errors,
 }: ChipPopoverProps) {
+  const t = useT();
+  const { fieldLabel, partLabel, localizeDisplay } = useDealLabels();
   const { activeScenario: scenario } = useScenarios();
   const { editDeal, endGesture } = useDealEdits();
   useRentalEditor();
@@ -100,18 +104,20 @@ export function ChipPopover({
   const onChange = patchEdits(editDeal, 'chip');
 
   const isTotal = chip === 'total';
-  const label = isTotal ? 'Total' : DEAL_FIELD_LABELS[chip];
+  const label = isTotal ? t('field.total') : fieldLabel(chip);
   const raw = isTotal ? null : readDealField(scenario, chip);
   const error = isTotal ? undefined : errorFor(errors, chip);
   const value = isTotal
     ? payment
-      ? `${currency.format(payment.total)}/mo`
+      ? t('payment.perMonthTotal', { amount: currency.format(payment.total) })
       : '—'
     : raw == null
-      ? 'Add'
-      : chip === 'rental.grossMonthlyRent' && scenario.rental
-        ? formatRentWithUnits(scenario.rental)
-        : formatDealField(chip, raw);
+      ? t('deal.add')
+      : localizeDisplay(
+          chip === 'rental.grossMonthlyRent' && scenario.rental
+            ? formatRentWithUnits(scenario.rental)
+            : formatDealField(chip, raw),
+        );
   const effectiveTone: ChipTone = error ? 'err' : tone;
 
   // A rent roll of 2+ units, or one the owner lives in, is edited in the sheet's rent roll, not
@@ -128,7 +134,11 @@ export function ChipPopover({
         label={label}
         value={value}
         data-chip={chip}
-        aria-label={`${label} ${value}${error ? ' invalid' : ''}, edit the rent roll`}
+        aria-label={t('deal.editRentRoll', {
+          label,
+          value,
+          invalid: error ? ` ${t('deal.invalid')}` : '',
+        })}
         aria-invalid={error ? true : undefined}
         onClick={(event) =>
           sheet.open({
@@ -150,14 +160,14 @@ export function ChipPopover({
                 key={p.field}
                 className="flex justify-between gap-3 text-[13.5px]"
               >
-                <span className="text-muted">{p.label}</span>
+                <span className="text-muted">{partLabel(p.field)}</span>
                 <b className="num font-semibold">
                   {currency.format(p.monthly)}
                 </b>
               </div>
             )) ?? (
               <p className="m-0 text-small text-muted">
-                Fix the loan inputs to see the payment.
+                {t('payment.fixLoan')}
               </p>
             )}
             <Button
@@ -167,7 +177,7 @@ export function ChipPopover({
                 sheet.open({ focusField: 'annualPropertyTax' });
               }}
             >
-              Edit costs
+              {t('payment.editCosts')}
             </Button>
           </div>
         );
@@ -192,15 +202,13 @@ export function ChipPopover({
       case 'principal':
         return (
           <NumberField
-            label="Loan amount"
+            label={t('loan.amount')}
             variant="currency"
             min={0}
             value={scenario.principal}
             onValueChange={(v) => editDeal('principal', v ?? 0, 'chip')}
             description={
-              isPrincipalDerived(scenario)
-                ? 'Calculated from price and down payment. Type to override.'
-                : undefined
+              isPrincipalDerived(scenario) ? t('loan.derivedHint') : undefined
             }
             error={error}
             scrub={{ field: 'principal' }}
@@ -209,7 +217,7 @@ export function ChipPopover({
       case 'homePrice':
         return (
           <NumberField
-            label="Home price"
+            label={t('cost.homePrice')}
             variant="currency"
             min={0}
             value={scenario.homePrice}
@@ -221,7 +229,7 @@ export function ChipPopover({
       case 'annualInterestRatePct':
         return (
           <NumberField
-            label="Annual interest rate"
+            label={t('loan.rate')}
             suffix="%"
             min={0}
             step={0.01}
@@ -236,7 +244,7 @@ export function ChipPopover({
       case 'rental.grossMonthlyRent':
         return (
           <NumberField
-            label="Monthly rent"
+            label={t('rentRoll.monthlyRent')}
             variant="currency"
             min={0}
             value={scenario.rental?.grossMonthlyRent ?? null}
@@ -253,7 +261,7 @@ export function ChipPopover({
 
   return (
     <Popover
-      label={`Edit ${label}`}
+      label={t('deal.editLabel', { label })}
       open={open}
       onOpenChange={(next) => {
         if (next) atOpen.current = headline.value;
@@ -266,7 +274,11 @@ export function ChipPopover({
           label={label}
           value={isTotal ? value : raw == null ? null : value}
           data-chip={chip}
-          aria-label={`${isTotal ? 'Monthly payment' : label} ${raw == null && !isTotal ? 'Add' : value}${error ? ' invalid' : ''}`}
+          aria-label={t('deal.chipAria', {
+            label: isTotal ? t('field.monthlyPayment') : label,
+            value: raw == null && !isTotal ? t('deal.add') : value,
+            invalid: error ? ` ${t('deal.invalid')}` : '',
+          })}
           aria-invalid={error ? true : undefined}
         />
       }

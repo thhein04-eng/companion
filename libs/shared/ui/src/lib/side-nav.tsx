@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { useT, type MessageKey } from 'shared-i18n';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
 
 /** One feature entry in the menu (spec 003 data-model "NavItem"). */
 export interface NavItem {
   /** Unique; used as the React key and `data-testid="nav-<id>"`. */
   id: string;
-  /** The link's accessible name in every state. */
-  label: string;
+  /** Catalogue key of the link's accessible name in every state (spec 016). */
+  labelKey: MessageKey;
   /** An app route, also used to decide which link is current. */
   href: `/${string}`;
   /**
@@ -42,10 +43,12 @@ const linkClass =
 /** The list of feature links, shared by the docked menu and the mobile drawer. */
 export function SideNav({ items, collapsed, onNavigate }: SideNavProps) {
   const pathname = usePathname() ?? '';
+  const t = useT();
 
   return (
     <ul className="flex flex-col gap-1">
-      {items.map(({ id, label, href, icon }) => {
+      {items.map(({ id, labelKey, href, icon }) => {
+        const label = t(labelKey);
         const linkProps = {
           href,
           'data-testid': `nav-${id}`,

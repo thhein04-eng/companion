@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from 'shared-i18n';
+import { opexLabel } from './opex-label';
 import { useId, useState } from 'react';
 import type { MonthlyAnnual } from 'shared-calculations';
 import type { DealAnalysis } from 'deal-analyzer-calculations';
@@ -49,6 +51,7 @@ export function IncomeExpenseCard({
   period,
   onPeriodChange,
 }: IncomeExpenseCardProps) {
+  const t = useT();
   const titleId = useId();
   const [internalPeriod, setInternalPeriod] =
     useState<IncomeExpensePeriod>('monthly');
@@ -65,7 +68,7 @@ export function IncomeExpenseCard({
     >
       <div className="flex items-center justify-between">
         <h3 id={titleId} className="font-display text-h3 font-semibold text-fg">
-          Rental Income vs. Operating Expenses
+          {t('da.incomeExpenseTitle')}
         </h3>
         <Tabs
           value={current}
@@ -76,20 +79,20 @@ export function IncomeExpenseCard({
           }}
         >
           <TabsList
-            aria-label="Breakdown period"
+            aria-label={t('da.breakdownPeriod')}
             className="flex gap-1 text-xs"
           >
             <TabsTab
               value="monthly"
               className="cursor-pointer rounded-sm border border-transparent px-2 py-0.5 text-muted hover:bg-sunk data-selected:border-ink data-selected:bg-ink data-selected:text-ink-fg"
             >
-              Monthly
+              {t('da.monthly')}
             </TabsTab>
             <TabsTab
               value="annual"
               className="cursor-pointer rounded-sm border border-transparent px-2 py-0.5 text-muted hover:bg-sunk data-selected:border-ink data-selected:bg-ink data-selected:text-ink-fg"
             >
-              Annual
+              {t('da.annual')}
             </TabsTab>
           </TabsList>
         </Tabs>
@@ -97,7 +100,7 @@ export function IncomeExpenseCard({
 
       <div className="flex flex-col divide-y divide-line">
         <Row
-          label="Gross scheduled income"
+          label={t('da.gsi')}
           amount={pick(analysis.grossScheduledIncome)}
           testId="row-gsi"
           emphasis
@@ -105,7 +108,7 @@ export function IncomeExpenseCard({
         {analysis.unitBreakdown.length >= 2 ? (
           // The rent roll, one row per unit, with each unit's vacancy share (spec 012 FR-010).
           <ul
-            aria-label="Rent by unit"
+            aria-label={t('da.rentByUnit')}
             data-testid="unit-breakdown"
             className="m-0 list-none py-1 pl-0"
           >
@@ -120,9 +123,10 @@ export function IncomeExpenseCard({
                   <span className="min-w-0 truncate">
                     {unit.name}
                     <span className="text-muted">
-                      {' '}
-                      · vacancy {unit.ratePct}% (
-                      {currency.format(unit.vacancy * k)})
+                      {t('da.unitVacancy', {
+                        pct: unit.ratePct,
+                        amount: currency.format(unit.vacancy * k),
+                      })}
                     </span>
                   </span>
                   <span className="num">{currency.format(unit.rent * k)}</span>
@@ -134,7 +138,7 @@ export function IncomeExpenseCard({
         {analysis.income.reimbursements.monthly > 0 ? (
           // RUBS: the tenants' share of the utilities they're billed back (spec 012 FR-019).
           <Row
-            label="Utility reimbursements (RUBS)"
+            label={t('da.rubs')}
             amount={pick(analysis.income.reimbursements)}
             testId="row-rubs"
           />
@@ -143,7 +147,7 @@ export function IncomeExpenseCard({
           {analysis.operatingExpenses.map((line) => (
             <Row
               key={line.category}
-              label={line.label}
+              label={opexLabel(t, line)}
               amount={-pick(line)}
               testId={`row-${line.category}`}
               indent
@@ -151,18 +155,18 @@ export function IncomeExpenseCard({
           ))}
         </div>
         <Row
-          label="Total operating expenses"
+          label={t('da.totalOpex')}
           amount={-pick(analysis.totalOperatingExpenses)}
           testId="row-total-opex"
         />
         <Row
-          label="Net operating income (NOI)"
+          label={t('da.noi')}
           amount={pick(analysis.netOperatingIncome)}
           testId="row-noi"
           emphasis
         />
         <Row
-          label="Debt service (P&I + PMI)"
+          label={t('da.debtService')}
           amount={-pick(analysis.debtService)}
           testId="row-debt-service"
         />
@@ -170,11 +174,11 @@ export function IncomeExpenseCard({
           data-testid="row-cash-flow"
           className={`flex items-baseline justify-between py-1 font-semibold ${isNegative ? 'text-bad' : 'text-good'}`}
         >
-          <span>Pre-tax cash flow</span>
+          <span>{t('da.preTaxCashFlow')}</span>
           <span className="flex items-baseline gap-2 num">
             {isNegative ? (
               <span className="rounded bg-bad-soft px-1.5 text-xs font-medium">
-                ▼ Negative
+                {t('da.negative')}
               </span>
             ) : null}
             <Ripple value={cashFlow}>{currency.format(cashFlow)}</Ripple>
@@ -184,8 +188,7 @@ export function IncomeExpenseCard({
 
       {analysis.pmiDropPeriod != null ? (
         <p className="text-xs text-muted">
-          Cash flow improves after PMI drops off at payment #
-          {analysis.pmiDropPeriod}.
+          {t('da.pmiImproves', { period: analysis.pmiDropPeriod })}
         </p>
       ) : null}
     </section>

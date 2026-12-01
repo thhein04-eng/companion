@@ -1,39 +1,44 @@
 import type { ExitProjection, ExitResult } from 'deal-analyzer-calculations';
+import { useT, type MessageKey } from 'shared-i18n';
 import { currency, percent2, tableClass, tdClass, thClass } from 'shared-ui';
 
-const ROWS: { key: string; label: string; get: (r: ExitResult) => string }[] = [
+const ROWS: {
+  key: string;
+  label: MessageKey;
+  get: (r: ExitResult, na: string) => string;
+}[] = [
   {
     key: 'irr',
-    label: 'IRR',
-    get: (r) =>
-      r.preTax.irr.value == null ? 'N/A' : percent2.format(r.preTax.irr.value),
+    label: 'pf.irr',
+    get: (r, na) =>
+      r.preTax.irr.value == null ? na : percent2.format(r.preTax.irr.value),
   },
   {
     key: 'irr-after-tax',
-    label: 'IRR after tax',
-    get: (r) =>
+    label: 'pf.irrAfterTax',
+    get: (r, na) =>
       r.afterTax == null
         ? '—'
         : r.afterTax.irr.value == null
-          ? 'N/A'
+          ? na
           : percent2.format(r.afterTax.irr.value),
   },
   {
     key: 'profit',
-    label: 'Total net profit',
+    label: 'pf.totalNetProfit',
     get: (r) => currency.format(r.preTax.totalNetProfit),
   },
   {
     key: 'multiple',
-    label: 'Equity multiple',
-    get: (r) =>
+    label: 'pf.equityMultiple',
+    get: (r, na) =>
       r.preTax.equityMultiple.value == null
-        ? 'N/A'
+        ? na
         : `${r.preTax.equityMultiple.value.toFixed(2)}×`,
   },
   {
     key: 'net-proceeds',
-    label: 'Net sale proceeds',
+    label: 'pf.netSaleProceeds',
     get: (r) => currency.format(r.netSaleProceeds),
   },
 ];
@@ -46,23 +51,24 @@ export function HoldComparisonTable({
   projections: ExitProjection[];
   chosen: number;
 }) {
+  const t = useT();
   const results = projections
     .map((p) => p.result)
     .filter((r): r is ExitResult => r != null);
   return (
     <div
       role="region"
-      aria-label="Hold period comparison"
+      aria-label={t('pf.holdComparison')}
       tabIndex={0}
       data-testid="hold-comparison"
       className="min-w-0 overflow-x-auto rounded-xl border border-line bg-surface"
     >
       <table className={tableClass}>
-        <caption className="sr-only">Exit returns by hold period</caption>
+        <caption className="sr-only">{t('pf.holdCaption')}</caption>
         <thead>
           <tr>
             <th scope="col" className={thClass}>
-              <span className="sr-only">Metric</span>
+              <span className="sr-only">{t('fin.metric')}</span>
             </th>
             {results.map((r) => (
               <th
@@ -71,7 +77,7 @@ export function HoldComparisonTable({
                 aria-current={r.holdYears === chosen ? 'true' : undefined}
                 className={`${thClass} text-right ${r.holdYears === chosen ? 'bg-accent-soft text-accent' : ''}`}
               >
-                {r.holdYears} yrs
+                {t('pf.holdYears', { n: r.holdYears })}
               </th>
             ))}
           </tr>
@@ -83,7 +89,7 @@ export function HoldComparisonTable({
                 scope="row"
                 className={`${tdClass} text-left font-medium text-muted`}
               >
-                {row.label}
+                {t(row.label)}
               </th>
               {results.map((r) => (
                 <td
@@ -91,7 +97,7 @@ export function HoldComparisonTable({
                   data-testid={`hold-${r.holdYears}-${row.key}`}
                   className={`${tdClass} text-right ${r.holdYears === chosen ? 'bg-accent-soft font-semibold' : ''}`}
                 >
-                  {row.get(r)}
+                  {row.get(r, t('da.na'))}
                 </td>
               ))}
             </tr>

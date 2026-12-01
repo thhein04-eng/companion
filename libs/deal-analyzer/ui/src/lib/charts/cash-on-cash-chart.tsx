@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import type { RentalProjection } from 'deal-analyzer-calculations';
 import { LineChart, type SeriesDef } from '@companion/charts';
@@ -14,16 +15,16 @@ const percent2 = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const SERIES: SeriesDef<'cashOnCash'>[] = [
-  { key: 'cashOnCash', label: 'Cash-on-cash', color: 1 },
-];
-
 /** Cash-on-cash return per loan year, on the initial cash invested (US6, FR-011). */
 export function CashOnCashChart({
   projection,
 }: {
   projection: RentalProjection;
 }) {
+  const t = useT();
+  const series: SeriesDef<'cashOnCash'>[] = [
+    { key: 'cashOnCash', label: t('rchart.cocSeries'), color: 1 },
+  ];
   const data = useMemo(
     () =>
       projection.years.map((y) => ({ x: y.year, cashOnCash: y.cashOnCash })),
@@ -32,7 +33,7 @@ export function CashOnCashChart({
   if (projection.cashOnCashNaReason) {
     return (
       <ChartNote
-        title="Cash-on-cash return by year"
+        title={t('rchart.cocByYear')}
         message={projection.cashOnCashNaReason}
         data-testid="chart-cash-on-cash-na"
       />
@@ -40,14 +41,14 @@ export function CashOnCashChart({
   }
   return (
     <LineChart
-      title="Cash-on-cash return by year"
-      description="Each year's cash flow divided by your initial cash invested."
+      title={t('rchart.cocByYear')}
+      description={t('rchart.cocDesc')}
       data-testid="chart-cash-on-cash"
       data={data}
-      series={SERIES}
+      series={series}
       yDomain="auto"
       formatters={{
-        x: (year) => `Yr ${year}`,
+        x: (year) => t('rchart.yr', { n: year }),
         y: (v) => percentAxis.format(v),
         tooltipY: (v) => percent2.format(v),
       }}

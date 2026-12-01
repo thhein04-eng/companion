@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import type { ResolvedRefinanceAssumptions } from 'deal-analyzer-calculations';
 import type {
   FieldError,
@@ -21,15 +22,6 @@ export interface RefinanceInputsPanelProps {
   errors: FieldError[];
   editor: RefinanceEditor;
 }
-
-const UNITS = [
-  { value: 'years', label: 'Years' },
-  { value: 'months', label: 'Months' },
-];
-const MODES = [
-  { value: 'cash-out', label: 'Cash-out (BRRRR)' },
-  { value: 'rate-drop', label: 'Rate drop' },
-];
 
 function Group({
   title,
@@ -62,6 +54,15 @@ export function RefinanceInputsPanel({
   errors,
   editor,
 }: RefinanceInputsPanelProps) {
+  const t = useT();
+  const UNITS = [
+    { value: 'years', label: t('common.years') },
+    { value: 'months', label: t('common.months') },
+  ];
+  const MODES = [
+    { value: 'cash-out', label: t('refi.cashOut') },
+    { value: 'rate-drop', label: t('refi.rateDrop') },
+  ];
   const errorFor = (field: FieldError['field']) =>
     errors.find((e) => e.field === field)?.message;
   const years = a.termUnit === 'years';
@@ -73,9 +74,9 @@ export function RefinanceInputsPanel({
       data-testid="refinance-inputs"
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-[18px]"
     >
-      <Group title="Mode">
+      <Group title={t('refi.mode')}>
         <SegmentedOptions
-          label="Refinance mode"
+          label={t('refi.refinanceMode')}
           data-testid="refinance-mode"
           value={a.mode}
           options={MODES}
@@ -83,19 +84,19 @@ export function RefinanceInputsPanel({
         />
       </Group>
 
-      <Group title="Refinance">
+      <Group title={t('refi.groupRefinance')}>
         <div data-input-grid="" className={gridClass}>
           {cashOut ? (
             <>
               <NumberField
-                label="After-repair value (ARV)"
+                label={t('refi.arv')}
                 variant="currency"
                 value={stored.arvDollars ?? null}
                 onValueChange={editor.setArv}
                 error={errorFor('refinance.arvDollars')}
               />
               <NumberField
-                label="Refinance LTV"
+                label={t('refi.ltv')}
                 suffix="%"
                 value={stored.ltvPct ?? a.ltvPct}
                 onValueChange={editor.setLtv}
@@ -104,14 +105,14 @@ export function RefinanceInputsPanel({
             </>
           ) : null}
           <NumberField
-            label="New interest rate"
+            label={t('refi.newRate')}
             suffix="%"
             value={stored.newRatePct ?? null}
             onValueChange={editor.setNewRate}
             error={errorFor('refinance.newRatePct')}
           />
           <NumberField
-            label="Refinance closing costs"
+            label={t('refi.closingCosts')}
             variant="currency"
             value={stored.closingCostsDollars ?? a.closingCosts}
             onValueChange={editor.setClosingCosts}
@@ -120,7 +121,7 @@ export function RefinanceInputsPanel({
         </div>
         <div className="flex flex-wrap items-end gap-[var(--space-grid)]">
           <SegmentedOptions
-            label="New loan term unit"
+            label={t('refi.termUnit')}
             data-testid="refinance-term-unit"
             value={a.termUnit}
             options={UNITS}
@@ -128,8 +129,8 @@ export function RefinanceInputsPanel({
           />
           <div className="w-44" data-testid="refinance-term">
             <NumberField
-              label="New loan term"
-              suffix={years ? 'years' : 'months'}
+              label={t('refi.newTerm')}
+              suffix={years ? t('sale.unitYears') : t('sale.unitMonths')}
               value={years ? toYears(termMonths) : termMonths}
               onValueChange={(v) => {
                 if (v == null) return editor.setNewTerm(null);
@@ -140,7 +141,7 @@ export function RefinanceInputsPanel({
           </div>
           <div className="w-52" data-testid="refinance-month">
             <NumberField
-              label="Refinance month (months after purchase)"
+              label={t('refi.refiMonth')}
               value={stored.refinanceMonth ?? a.refinanceMonth}
               onValueChange={editor.setRefinanceMonth}
               error={errorFor('refinance.refinanceMonth')}
@@ -152,25 +153,24 @@ export function RefinanceInputsPanel({
             data-testid="refinance-clamped"
             className="m-0 text-small text-muted"
           >
-            Refinance moved to month {a.refinanceMonth}, the end of the loan
-            term.
+            {t('refi.clamped', { month: a.refinanceMonth })}
           </p>
         ) : null}
       </Group>
 
       {cashOut ? (
-        <Group title="Cash invested">
+        <Group title={t('refi.cashInvested')}>
           {rental ? (
             <div data-input-grid="" className={gridClass}>
               <NumberField
-                label="Rehab budget"
+                label={t('refi.rehab')}
                 variant="currency"
                 value={rental.rehabBudget}
                 onValueChange={editor.setRehab}
                 error={errorFor('rental.rehabBudget')}
               />
               <NumberField
-                label="Purchase closing costs"
+                label={t('refi.purchaseClosing')}
                 variant="currency"
                 value={rental.closingCosts}
                 onValueChange={editor.setPurchaseClosing}
@@ -182,7 +182,7 @@ export function RefinanceInputsPanel({
               data-testid="refinance-no-rental"
               className="m-0 text-small text-muted"
             >
-              Add rent to include rehab and closing costs in cash invested.
+              {t('refi.noRental')}
             </p>
           )}
         </Group>

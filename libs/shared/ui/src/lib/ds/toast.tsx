@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from 'shared-i18n';
+
 import {
   Toast,
   ToastAction,
@@ -47,12 +49,13 @@ export function dismissToast(id: string) {
 
 /** The app's one toast region, bottom center (rendered once in AppShell). Copies `.toast`. */
 export function ToastRegion() {
+  const tr = useT();
   return (
     <SdkToastRegion
       side="bottom"
       align="center"
       maxVisible={3}
-      aria-label="Notifications"
+      aria-label={tr('common.notifications')}
       // `inset-x-0` spans the viewport and flex centers the toast, so drop the SDK's
       // `align="center"` positioning (`left: 50%; translate: -50%`): its translate alone, with
       // our `left: 0`, pushed half the toast off the left edge.
@@ -70,7 +73,7 @@ export function ToastRegion() {
             </ToastAction>
           ) : null}
           <ToastClose
-            aria-label="Dismiss"
+            aria-label={tr('common.dismiss')}
             className="cursor-pointer rounded-xs px-1 opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-ink-fg"
           >
             ×

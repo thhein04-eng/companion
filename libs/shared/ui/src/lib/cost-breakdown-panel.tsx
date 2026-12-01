@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useT } from 'shared-i18n';
 import {
   DOWN_PAYMENT_STEPS,
   type FieldError,
@@ -34,6 +35,7 @@ export function DownPaymentField({
   onChange: Patch;
   scrub?: boolean;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<'amount' | 'percent'>(
     scenario.downPayment && 'amount' in scenario.downPayment
       ? 'amount'
@@ -48,9 +50,11 @@ export function DownPaymentField({
   return (
     <div className="flex flex-col gap-1.5" data-deal-field="downPayment">
       <div className="flex items-center justify-between">
-        <span className="text-label font-medium text-muted">Down payment</span>
+        <span className="text-label font-medium text-muted">
+          {t('cost.downPayment')}
+        </span>
         <SegmentedToggle
-          label="Down payment mode"
+          label={t('cost.downPaymentMode')}
           value={mode}
           options={DOWN_MODES}
           onValueChange={(next) => {
@@ -60,7 +64,7 @@ export function DownPaymentField({
         />
       </div>
       <NumberField
-        label="Down payment"
+        label={t('cost.downPayment')}
         visuallyHiddenLabel
         variant={mode === 'amount' ? 'currency' : 'plain'}
         suffix={mode === 'percent' ? '%' : undefined}
@@ -107,6 +111,7 @@ export function PropertyFields({
   onChange: Patch;
   scrub?: boolean;
 }) {
+  const t = useT();
   return (
     <div
       data-input-grid=""
@@ -114,7 +119,7 @@ export function PropertyFields({
     >
       <div data-deal-field="homePrice">
         <NumberField
-          label="Home price"
+          label={t('cost.homePrice')}
           variant="currency"
           min={0}
           value={scenario.homePrice}
@@ -159,6 +164,7 @@ export function MonthlyCostFields({
   before,
   scrub,
 }: MonthlyCostFieldsProps) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-[var(--space-grid)]">
       {before}
@@ -168,7 +174,7 @@ export function MonthlyCostFields({
       >
         <div data-deal-field="annualPropertyTax">
           <NumberField
-            label="Annual property tax"
+            label={t('cost.propertyTax')}
             variant="currency"
             min={0}
             value={scenario.annualPropertyTax}
@@ -179,7 +185,7 @@ export function MonthlyCostFields({
         </div>
         <div data-deal-field="annualInsurance">
           <NumberField
-            label="Annual homeowner's insurance"
+            label={t('cost.insurance')}
             variant="currency"
             min={0}
             value={scenario.annualInsurance}
@@ -190,20 +196,20 @@ export function MonthlyCostFields({
         </div>
         <div data-deal-field="pmiAnnualRatePct">
           <NumberField
-            label="PMI rate"
+            label={t('cost.pmiRate')}
             suffix="%"
             min={0}
             step={0.01}
             value={scenario.pmiAnnualRatePct}
             onValueChange={(value) => onChange({ pmiAnnualRatePct: value })}
-            description="Applies only while the loan balance is above 80% of the home price."
+            description={t('cost.pmiHint')}
             error={errorFor(errors, 'pmiAnnualRatePct')}
             scrub={scrub ? { field: 'pmiAnnualRatePct' } : undefined}
           />
         </div>
         <div data-deal-field="monthlyHoa">
           <NumberField
-            label="Monthly HOA fee"
+            label={t('cost.hoa')}
             variant="currency"
             min={0}
             value={scenario.monthlyHoa}
@@ -215,19 +221,18 @@ export function MonthlyCostFields({
       </div>
       <div className="flex flex-col gap-1.5">
         <DerivedRow
-          label="Principal & interest only"
+          label={t('cost.piOnly')}
           value={currency.format(monthlyPrincipalAndInterest)}
         />
         <DerivedRow
           strong
           data-testid="total-monthly-payment"
-          label="Total estimated monthly payment"
+          label={t('cost.totalMonthly')}
           value={currency.format(totalMonthlyPayment)}
         />
         {pmiDropPeriod != null ? (
           <p className="m-0 text-[12.5px] text-muted">
-            PMI drops off automatically at payment #{pmiDropPeriod}, once equity
-            reaches 20%.
+            {t('cost.pmiDrops', { period: pmiDropPeriod })}
           </p>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, useTx } from 'shared-i18n';
 import { Button } from '@ui-sdk/react/button';
 import {
   Select,
@@ -35,6 +36,8 @@ export function FinancingTermsEditor({
   onChange,
   onReset,
 }: FinancingTermsEditorProps) {
+  const t = useT();
+  const tx = useTx();
   const errorFor = (field: string) =>
     errors.find((e) => e.field === `rental.financing.${option.id}.${field}`)
       ?.message;
@@ -52,10 +55,12 @@ export function FinancingTermsEditor({
       data-testid={`financing-terms-${option.id}`}
       className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-3.5 py-3"
     >
-      <legend className="eyebrow px-1">{option.name} terms</legend>
+      <legend className="eyebrow px-1">
+        {t('fin.optionTerms', { option: tx(option.name) })}
+      </legend>
       <div className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2">
         <NumberField
-          label="Down payment %"
+          label={t('fin.downPct')}
           suffix="%"
           step={0.01}
           value={terms.downPaymentPct ?? null}
@@ -63,7 +68,7 @@ export function FinancingTermsEditor({
           error={errorFor('downPaymentPct')}
         />
         <NumberField
-          label={isArm ? 'Initial rate %' : 'Interest rate %'}
+          label={isArm ? t('fin.initialRate') : t('fin.interestRate')}
           suffix="%"
           step={0.001}
           value={terms.annualRatePct ?? null}
@@ -71,7 +76,7 @@ export function FinancingTermsEditor({
           error={errorFor('annualRatePct')}
         />
         <NumberField
-          label="Term (years)"
+          label={t('fin.termYears')}
           step={1}
           value={terms.termYears ?? null}
           onValueChange={set('termYears')}
@@ -97,7 +102,7 @@ export function FinancingTermsEditor({
             >
               <div className="flex flex-col gap-1">
                 <SelectLabel className="text-label font-medium text-muted">
-                  Fixed period
+                  {t('fin.fixedPeriod')}
                 </SelectLabel>
                 <SelectTrigger
                   aria-invalid={fixedPeriodError ? true : undefined}
@@ -111,7 +116,7 @@ export function FinancingTermsEditor({
                   </span>
                 </SelectTrigger>
                 {fixedPeriodError ? (
-                  <p className="text-xs text-bad">{fixedPeriodError}</p>
+                  <p className="text-xs text-bad">{tx(fixedPeriodError)}</p>
                 ) : null}
               </div>
               <SelectContent className="z-10 min-w-28 rounded-lg border border-line bg-surface p-1 text-[14px] shadow-float">
@@ -121,19 +126,19 @@ export function FinancingTermsEditor({
                     value={String(years)}
                     className="cursor-default rounded-xs px-2 py-1 data-[highlighted]:bg-sunk data-[selected]:font-medium"
                   >
-                    {`${years} years`}
+                    {t('fin.years', { n: years })}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <NumberField
-              label="Adjusted rate %"
+              label={t('fin.adjustedRate')}
               suffix="%"
               step={0.001}
               value={terms.adjustedRatePct ?? null}
               onValueChange={set('adjustedRatePct')}
               error={errorFor('adjustedRatePct')}
-              description="Assumed rate after the fixed period"
+              description={t('fin.adjustedHint')}
             />
           </>
         ) : null}
@@ -145,13 +150,11 @@ export function FinancingTermsEditor({
             onClick={onReset}
             className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            Reset to defaults
+            {t('fin.reset')}
           </Button>
         </div>
       ) : (
-        <p className="text-xs text-muted">
-          Defaults follow your loan inputs until you edit a term.
-        </p>
+        <p className="text-xs text-muted">{t('fin.defaultsNote')}</p>
       )}
     </fieldset>
   );

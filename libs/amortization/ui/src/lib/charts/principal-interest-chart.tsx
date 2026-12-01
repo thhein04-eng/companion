@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useT } from 'shared-i18n';
 import { buildYearlyPrincipalInterest } from 'amortization-calculations';
 import type { AmortizationSchedule } from 'shared-calculations';
 import {
@@ -22,6 +23,7 @@ export function PrincipalInterestChart({
   schedule,
   groupBy = 'loanYear',
 }: PrincipalInterestChartProps) {
+  const t = useT();
   const rows = useMemo(
     () => buildYearlyPrincipalInterest(schedule, { groupBy }),
     [schedule, groupBy],
@@ -29,24 +31,24 @@ export function PrincipalInterestChart({
   const hasExtra = rows.some((r) => r.extraPrincipal > 0);
   const series = useMemo<SeriesDef<Key>[]>(
     () => [
-      { key: 'principal', label: 'Principal', color: 1 },
+      { key: 'principal', label: t('amort.principal'), color: 1 },
       ...(hasExtra
         ? [
             {
               key: 'extraPrincipal' as const,
-              label: 'Extra principal',
+              label: t('amort.extraPrincipal'),
               color: 3 as const,
             },
           ]
         : []),
-      { key: 'interest', label: 'Interest', color: 2 },
+      { key: 'interest', label: t('amort.interest'), color: 2 },
     ],
-    [hasExtra],
+    [hasExtra, t],
   );
 
   return (
     <StackedBarChart
-      title="Principal vs. interest by year"
+      title={t('amort.chartPrincipalInterest')}
       data-testid="chart-principal-interest"
       data={rows}
       series={series}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { useT } from 'shared-i18n';
 import { ChartDataTable } from './chart-data-table';
 import { ChartTooltip } from './chart-tooltip';
 import { colorVar, type ChartBaseProps, type SegmentDef } from './types';
@@ -55,6 +56,7 @@ export function SegmentedBar({
   headingLevel = 3,
   hideLegend = false,
 }: SegmentedBarProps) {
+  const t = useT();
   const Heading = headingLevel === 3 ? 'h3' : 'h4';
   const parts = segments.filter((s) => s.value > 0);
   if (parts.length > MAX_SEGMENTS && process.env.NODE_ENV !== 'production') {
@@ -227,14 +229,14 @@ export function SegmentedBar({
             heading={activePart.label}
             rows={[
               {
-                label: 'Amount',
+                label: t('chart.amount'),
                 color: activePart.color,
                 value: formatValue(activePart.value),
               },
             ]}
             extras={[
               {
-                label: 'Share',
+                label: t('chart.share'),
                 value: percent.format(share(activePart.value)),
               },
             ]}
@@ -243,7 +245,7 @@ export function SegmentedBar({
       </div>
       {hideLegend ? null : (
         <ul
-          aria-label="Legend"
+          aria-label={t('chart.legend')}
           className="m-0 flex list-none flex-col gap-1.5 p-0 text-small"
         >
           {shown.map((part) => (
@@ -289,7 +291,7 @@ export function SegmentedBar({
               color: 'var(--chart-ink)',
             }}
           >
-            <span className="font-medium">Total</span>
+            <span className="font-medium">{t('chart.total')}</span>
             <span className="ml-auto font-medium">{formatValue(total)}</span>
             <span className="w-12" />
           </li>
@@ -299,15 +301,15 @@ export function SegmentedBar({
         <ChartDataTable
           caption={title}
           columns={[
-            { key: 'label', label: 'Component' },
+            { key: 'label', label: t('chart.component') },
             {
               key: 'value',
-              label: 'Amount',
+              label: t('chart.amount'),
               format: (v) => formatValue(v as number),
             },
             {
               key: 'share',
-              label: 'Share',
+              label: t('chart.share'),
               format: (v) => percent.format(v as number),
             },
           ]}
@@ -317,7 +319,7 @@ export function SegmentedBar({
               value: p.value,
               share: share(p.value),
             })),
-            { label: 'Total', value: total, share: 1 },
+            { label: t('chart.total'), value: total, share: 1 },
           ]}
         />
       ) : null}

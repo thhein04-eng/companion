@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from 'shared-i18n';
+
 import type { ReactNode } from 'react';
 import {
   Drawer,
@@ -44,6 +46,7 @@ export function Sheet({
   children,
   'data-testid': testId,
 }: SheetProps) {
+  const t = useT();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const side = desktop ? 'right' : 'bottom';
   return (
@@ -67,7 +70,7 @@ export function Sheet({
       >
         {side === 'bottom' ? (
           <DrawerHandle
-            aria-label="Drag to resize"
+            aria-label={t('common.dragToResize')}
             className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line"
           />
         ) : null}

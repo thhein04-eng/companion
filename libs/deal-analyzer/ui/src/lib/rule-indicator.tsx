@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, type MessageKey } from 'shared-i18n';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { GlossaryLink } from './glossary-link';
 
@@ -21,6 +22,7 @@ export function StatusPill({
   text,
   'data-testid': testId,
 }: StatusPillProps) {
+  const t = useT();
   const style = statusStyles[status];
   return (
     <span
@@ -29,7 +31,7 @@ export function StatusPill({
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${style.className}`}
     >
       <span aria-hidden="true">{style.icon}</span>
-      {text ?? style.text}
+      {text ?? t(style.text)}
     </span>
   );
 }
@@ -47,21 +49,21 @@ export interface RuleIndicatorProps {
 
 const statusStyles: Record<
   RuleStatus,
-  { icon: string; text: string; className: string }
+  { icon: string; text: MessageKey; className: string }
 > = {
   pass: {
     icon: '✓',
-    text: 'Pass',
+    text: 'da.pass',
     className: 'bg-good-soft text-good border-good',
   },
   fail: {
     icon: '✕',
-    text: 'Fail',
+    text: 'da.fail',
     className: 'bg-bad-soft text-bad border-bad',
   },
   na: {
     icon: '–',
-    text: 'N/A',
+    text: 'da.na',
     className: 'bg-sunk text-muted border-line',
   },
 };
@@ -85,6 +87,7 @@ export function RuleIndicator({
   explanation,
   glossaryId,
 }: RuleIndicatorProps) {
+  const t = useT();
   return (
     <div
       data-testid={testIdFor(name)}
@@ -96,7 +99,7 @@ export function RuleIndicator({
           <StatusPill status={status} />
           <Popover openOnHover>
             <PopoverTrigger
-              aria-label={`About the ${name}`}
+              aria-label={t('da.aboutThe', { name })}
               className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-xs text-muted hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               i

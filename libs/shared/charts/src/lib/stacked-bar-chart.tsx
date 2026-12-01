@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type PointerEvent } from 'react';
+import { useT } from 'shared-i18n';
 import { ChartFrame } from './chart-frame';
 import { ChartDataTable } from './chart-data-table';
 import { ChartTooltip } from './chart-tooltip';
@@ -49,6 +50,7 @@ interface Segment {
 export function StackedBarChart<K extends string>(
   props: StackedBarChartProps<K>,
 ) {
+  const t = useT();
   const {
     title,
     description,
@@ -100,7 +102,7 @@ export function StackedBarChart<K extends string>(
                 ? [
                     {
                       key: '__total',
-                      label: 'Total',
+                      label: t('chart.total'),
                       format: (v: unknown) => fty(v as number),
                     },
                   ]
@@ -178,6 +180,7 @@ function BarPlot<K extends string>({
   ftx,
   fty,
 }: BarPlotProps<K>) {
+  const t = useT();
   const margin = { top: 8, right: 12, bottom: 24, left: 56 };
   const innerW = Math.max(1, width - margin.left - margin.right);
   const innerH = Math.max(1, height - margin.top - margin.bottom);
@@ -302,7 +305,7 @@ function BarPlot<K extends string>({
     : [];
   const extras = [
     ...(active && showTotalInTooltip
-      ? [{ label: 'Total', value: fty(totalOf(active, series)) }]
+      ? [{ label: t('chart.total'), value: fty(totalOf(active, series)) }]
       : []),
     ...(activeIndex != null && tooltipExtras ? tooltipExtras(activeIndex) : []),
   ];
@@ -322,7 +325,7 @@ function BarPlot<K extends string>({
     <>
       <div
         role="group"
-        aria-roledescription="chart"
+        aria-roledescription={t('chart.roleDescription')}
         aria-label={title}
         tabIndex={0}
         onKeyDown={onKeyDown}

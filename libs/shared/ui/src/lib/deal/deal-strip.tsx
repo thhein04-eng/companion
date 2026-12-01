@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { tPlural, useT } from 'shared-i18n';
 import {
-  DEAL_FIELD_LABELS,
   normalizeUnits,
   readDealField,
   type FieldError,
@@ -16,6 +16,7 @@ import { OccupancyViewSwitch } from '../occupancy-view-switch';
 import { ScenarioTabs } from '../scenario-tabs';
 import { ChipPopover } from './chip-popover';
 import { dealErrors } from './deal-errors';
+import { useDealLabels } from './deal-labels';
 import { DealSheet, type DealSheetProps } from './deal-sheet';
 import { useDealSheet } from './deal-sheet-context';
 import type {
@@ -65,6 +66,8 @@ export function DealStrip({
   payment,
   sheet,
 }: DealStripProps) {
+  const t = useT();
+  const { fieldLabel } = useDealLabels();
   const store = useScenarios();
   const dealSheet = useDealSheet();
   const setup = useSetupMode();
@@ -93,14 +96,16 @@ export function DealStrip({
   return (
     <>
       <section
-        aria-label="Deal"
+        aria-label={t('deal.label')}
         data-testid="deal-strip"
         className="sticky top-16 z-20 max-h-[33vh] overflow-y-auto rounded-xl border border-line bg-surface lg:top-2"
       >
         {/* DOM order = visual order at every width: tabs → actions → values (FR-003). */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-[18px] py-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <Eyebrow className="hidden shrink-0 sm:inline">Your deal</Eyebrow>
+            <Eyebrow className="hidden shrink-0 sm:inline">
+              {t('deal.yourDeal')}
+            </Eyebrow>
             <ScenarioTabs
               scenarios={store.scenarios}
               activeScenarioId={store.activeScenarioId}
@@ -126,8 +131,7 @@ export function DealStrip({
                   })
                 }
               >
-                {fixable.length}{' '}
-                {fixable.length === 1 ? 'input needs' : 'inputs need'} fixing
+                {tPlural(t, 'deal.inputsNeedFix', fixable.length)}
               </Button>
             ) : null}
             <Button
@@ -141,7 +145,7 @@ export function DealStrip({
               }
             >
               <PencilIcon className="size-4" />
-              Edit deal
+              {t('deal.editDeal')}
             </Button>
           </div>
         </div>
@@ -180,8 +184,10 @@ export function DealStrip({
                 })
               }
             >
-              + Add {DEAL_FIELD_LABELS[r.field].toLowerCase()} to unlock{' '}
-              {r.unlocks}
+              {t('deal.addToUnlock', {
+                field: fieldLabel(r.field).toLowerCase(),
+                unlocks: t(r.unlocks),
+              })}
             </Chip>
           ))}
           {needsMoveOutRent ? (
@@ -195,7 +201,7 @@ export function DealStrip({
                 })
               }
             >
-              + Add rent after move-out to see the full rental
+              {t('deal.addMoveOutRent')}
             </Chip>
           ) : null}
         </div>
