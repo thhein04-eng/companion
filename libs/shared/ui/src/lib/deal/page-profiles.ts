@@ -1,4 +1,5 @@
 import type { DealFieldKey } from 'shared-calculations';
+import type { MessageKey } from 'shared-i18n';
 
 /** The chips the Deal Strip can show (spec 010 data-model §C). `total` is read-only. */
 export type DealChipKey =
@@ -23,8 +24,8 @@ export const DEFAULT_CHIP_ORDER: DealChipKey[] = [
 
 export interface MissingRequirement {
   field: DealFieldKey;
-  /** What the input unlocks: "+ Add rent to unlock {unlocks}". */
-  unlocks: string;
+  /** Catalogue key of what the input unlocks: "+ Add rent to unlock {unlocks}". */
+  unlocks: MessageKey;
 }
 
 export interface PageProfile {
@@ -79,14 +80,14 @@ export const DEAL_ANALYZER_PROFILE: PageProfile = {
   pageId: 'deal-analyzer',
   pinned: ['homePrice', 'downPayment', 'rental.grossMonthlyRent', 'total'],
   muted: [],
-  requires: [{ field: 'rental.grossMonthlyRent', unlocks: 'cash flow' }],
+  requires: [{ field: 'rental.grossMonthlyRent', unlocks: 'unlock.cashFlow' }],
 };
 
 export const FINANCING_PROFILE: PageProfile = {
   pageId: 'financing',
   pinned: ['annualInterestRatePct', 'termMonths', 'rental.grossMonthlyRent'],
   muted: [],
-  requires: [{ field: 'rental.grossMonthlyRent', unlocks: 'DSCR' }],
+  requires: [{ field: 'rental.grossMonthlyRent', unlocks: 'unlock.dscr' }],
 };
 
 export const WEALTH_PROFILE: PageProfile = {
@@ -94,8 +95,8 @@ export const WEALTH_PROFILE: PageProfile = {
   pinned: ['homePrice', 'downPayment', 'rental.grossMonthlyRent'],
   muted: [],
   requires: [
-    { field: 'homePrice', unlocks: 'equity' },
-    { field: 'rental.grossMonthlyRent', unlocks: 'net worth' },
+    { field: 'homePrice', unlocks: 'unlock.equity' },
+    { field: 'rental.grossMonthlyRent', unlocks: 'unlock.netWorth' },
   ],
 };
 
@@ -104,8 +105,8 @@ export const PRO_FORMA_PROFILE: PageProfile = {
   pinned: ['homePrice', 'rental.grossMonthlyRent', 'annualInterestRatePct'],
   muted: [],
   requires: [
-    { field: 'homePrice', unlocks: 'sale price' },
-    { field: 'rental.grossMonthlyRent', unlocks: 'IRR' },
+    { field: 'homePrice', unlocks: 'unlock.salePrice' },
+    { field: 'rental.grossMonthlyRent', unlocks: 'unlock.irr' },
   ],
 };
 
@@ -114,7 +115,7 @@ export const SALE_PROFILE: PageProfile = {
   pageId: 'sale',
   pinned: ['homePrice', 'downPayment', 'annualInterestRatePct'],
   muted: [],
-  requires: [{ field: 'homePrice', unlocks: 'sale price' }],
+  requires: [{ field: 'homePrice', unlocks: 'unlock.salePrice' }],
 };
 
 /** Sensitivity Matrix & Max Allowable Offer (spec 017). Needs price, down payment and rent. */
@@ -128,9 +129,9 @@ export const SENSITIVITY_PROFILE: PageProfile = {
   ],
   muted: [],
   requires: [
-    { field: 'homePrice', unlocks: 'the grid' },
-    { field: 'downPayment', unlocks: 'the grid' },
-    { field: 'rental.grossMonthlyRent', unlocks: 'the grid' },
+    { field: 'homePrice', unlocks: 'unlock.grid' },
+    { field: 'downPayment', unlocks: 'unlock.grid' },
+    { field: 'rental.grossMonthlyRent', unlocks: 'unlock.grid' },
   ],
 };
 
@@ -142,7 +143,9 @@ export const REFINANCE_PROFILE: PageProfile = {
   pageId: 'refinance',
   pinned: ['homePrice', 'downPayment', 'annualInterestRatePct'],
   muted: [],
-  requires: [{ field: 'rental.grossMonthlyRent', unlocks: 'cash-on-cash' }],
+  requires: [
+    { field: 'rental.grossMonthlyRent', unlocks: 'unlock.cashOnCash' },
+  ],
 };
 
 /**

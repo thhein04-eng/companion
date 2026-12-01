@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Button } from '@ui-sdk/react/button';
+import { useT } from 'shared-i18n';
 import {
   Drawer,
   DrawerBackdrop,
@@ -22,7 +23,9 @@ import { SideNav, type NavItem } from './side-nav';
 import { useNavPreference } from './use-nav-preference';
 import { ToastRegion } from './ds/toast';
 import { ThemeSwitcher } from './ds/theme-switcher';
+import { LanguageSwitcher, LanguageToggle } from './ds/language-switcher';
 import { DealChangeToast } from './deal/deal-change-toast';
+import { useDocumentTitle } from './use-document-title';
 
 /** Tailwind's `lg` breakpoint: docked menu at and above, drawer below (spec 003 FR-008/009). */
 const DESKTOP_QUERY = '(min-width: 1024px)';
@@ -41,11 +44,10 @@ function focusMainHeading() {
  * The app frame with the responsive left-side menu
  * (contracts/routes-and-navigation.md "Shell DOM / ARIA contract").
  */
-export function AppShell({
-  navItems,
-  appName = 'Companion',
-  children,
-}: AppShellProps) {
+export function AppShell({ navItems, appName, children }: AppShellProps) {
+  const t = useT();
+  useDocumentTitle();
+  const appTitle = appName ?? t('app.name');
   const { collapsed, toggle } = useNavPreference();
   const pathname = usePathname();
 
@@ -118,25 +120,28 @@ export function AppShell({
         >
           {collapsed ? null : (
             <span className="font-display text-[15px] font-semibold text-fg">
-              {appName}
+              {appTitle}
             </span>
           )}
           <Button
             onClick={toggle}
             aria-controls="primary-nav"
             aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            aria-label={
+              collapsed ? t('shell.expandNav') : t('shell.collapseNav')
+            }
             className="rounded-md p-2 text-muted hover:bg-sunk hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
           >
             <PanelToggleIcon collapsed={collapsed} className="size-5" />
           </Button>
         </div>
-        <nav aria-label="Primary">
+        <nav aria-label={t('shell.primaryNav')}>
           <SideNav items={navItems} collapsed={collapsed} />
         </nav>
         <div
-          className={`mt-auto flex border-t border-line pt-2 ${collapsed ? 'justify-center' : ''}`}
+          className={`mt-auto flex flex-col gap-2 border-t border-line pt-2 ${collapsed ? 'items-center' : ''}`}
         >
+          {collapsed ? <LanguageToggle /> : <LanguageSwitcher />}
           <ThemeSwitcher showLabel={!collapsed} />
         </div>
       </aside>
@@ -151,15 +156,22 @@ export function AppShell({
         >
           <header className="page-gutter sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface lg:hidden">
             <DrawerTrigger
-              aria-label="Open navigation"
+              aria-label={t('shell.openNav')}
               className="rounded-md p-2 text-fg hover:bg-sunk focus-visible:outline-2 focus-visible:outline-accent"
             >
               <MenuIcon className="size-5" />
             </DrawerTrigger>
             <span className="font-display text-[15px] font-semibold text-fg">
-              {appName}
+              {appTitle}
             </span>
             <span className="flex-1" />
+            {/* The two-option control needs ~150px: a one-button toggle on the narrowest phones. */}
+            <span className="hidden min-[420px]:block">
+              <LanguageSwitcher />
+            </span>
+            <span className="min-[420px]:hidden">
+              <LanguageToggle />
+            </span>
             <ThemeSwitcher />
           </header>
           {/* ui-sdk positions the sheet but not the backdrop; size it to the viewport. */}
@@ -167,16 +179,16 @@ export function AppShell({
           <DrawerContent className="z-50 flex h-full w-72 max-w-[85vw] flex-col gap-4 border-r border-line bg-surface p-4 shadow-float">
             <div className="flex items-center justify-between pl-3">
               <DrawerTitle className="font-display text-[15px] font-semibold text-fg">
-                Navigation
+                {t('shell.navigation')}
               </DrawerTitle>
               <DrawerClose
-                aria-label="Close navigation"
+                aria-label={t('shell.closeNav')}
                 className="rounded-md p-2 text-muted hover:bg-sunk focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <CloseIcon className="size-5" />
               </DrawerClose>
             </div>
-            <nav aria-label="Primary">
+            <nav aria-label={t('shell.primaryNav')}>
               <SideNav
                 items={navItems}
                 collapsed={false}

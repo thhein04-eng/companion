@@ -18,22 +18,22 @@ export const DEAL_COMPARISON_COLUMNS: ComparisonColumn<DealComparisonRow>[] = [
   ...LOAN_COMPARISON_COLUMNS,
   {
     id: 'monthlyCashFlow',
-    header: 'Cash Flow /mo',
+    header: 'compare.cashFlowMo',
     render: (row) => orDash(row.monthlyCashFlow, (v) => currency.format(v)),
   },
   {
     id: 'annualNoi',
-    header: 'NOI /yr',
+    header: 'compare.noiYr',
     render: (row) => orDash(row.annualNoi, (v) => currency.format(v)),
   },
   {
     id: 'capRate',
-    header: 'Cap Rate',
+    header: 'compare.capRate',
     render: (row) => orDash(row.capRate, (v) => percent2.format(v)),
   },
   {
     id: 'cashOnCashReturn',
-    header: 'CoC',
+    header: 'compare.coc',
     render: (row) => orDash(row.cashOnCashReturn, (v) => percent1.format(v)),
   },
 ];
@@ -47,17 +47,17 @@ export const FINANCING_COMPARISON_COLUMNS: ComparisonColumn<DealComparisonRow>[]
     ...LOAN_COMPARISON_COLUMNS,
     {
       id: 'annualNoi',
-      header: 'NOI /yr',
+      header: 'compare.noiYr',
       render: (row) => orDash(row.annualNoi, (v) => currency.format(v)),
     },
     {
       id: 'monthlyCashFlow',
-      header: 'Cash Flow /mo',
+      header: 'compare.cashFlowMo',
       render: (row) => orDash(row.monthlyCashFlow, (v) => currency.format(v)),
     },
     {
       id: 'dscr',
-      header: 'DSCR',
+      header: 'compare.dscr',
       render: (row) => orDash(row.dscr, formatDscr),
     },
   ];

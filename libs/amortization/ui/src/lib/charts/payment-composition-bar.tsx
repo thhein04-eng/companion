@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useT } from 'shared-i18n';
 import {
   buildPaymentComposition,
   type PaymentComponent,
@@ -8,6 +9,14 @@ import {
 import type { AmortizationSchedule, LoanScenario } from 'shared-calculations';
 import { SegmentedBar, type SeriesSlot } from '@companion/charts';
 import { formatUsd } from './format';
+
+const LABEL_KEYS = {
+  principalAndInterest: 'payment.principalInterest',
+  propertyTax: 'payment.propertyTax',
+  insurance: 'payment.insurance',
+  pmi: 'payment.pmi',
+  hoa: 'payment.hoa',
+} as const;
 
 /** Fixed slots per component, so the same cost keeps the same color everywhere. */
 const SLOTS: Record<PaymentComponent['key'], SeriesSlot> = {
@@ -31,6 +40,7 @@ export function PaymentCompositionBar({
   scenario,
   schedule,
 }: PaymentCompositionBarProps) {
+  const t = useT();
   const { components, total } = useMemo(
     () => buildPaymentComposition(scenario, schedule),
     [scenario, schedule],
@@ -38,11 +48,11 @@ export function PaymentCompositionBar({
   if (components.length < 2) return null;
   return (
     <SegmentedBar
-      title="Monthly payment breakdown"
+      title={t('amort.chartComposition')}
       data-testid="chart-payment-composition"
       segments={components.map((c) => ({
         key: c.key,
-        label: c.label,
+        label: t(LABEL_KEYS[c.key]),
         value: c.value,
         color: SLOTS[c.key],
       }))}

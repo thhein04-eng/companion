@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  interpolateNodes,
+  useT,
+  useTx,
+  type MessageKey,
+  type TFunction,
+} from 'shared-i18n';
 import type { ReactNode } from 'react';
 import type {
   DscrResult,
@@ -31,10 +38,10 @@ export interface FinancingMatrixProps {
 }
 
 const TOGGLE_OPTIONS = [
-  { value: 'conventional', label: 'Conventional' },
-  { value: 'arm', label: 'ARM' },
-  { value: 'dscr', label: 'DSCR loan' },
-] as const satisfies readonly { value: FinancingOptionId; label: string }[];
+  { value: 'conventional', label: 'fin.conventional' },
+  { value: 'arm', label: 'fin.arm' },
+  { value: 'dscr', label: 'fin.dscrLoan' },
+] as const satisfies readonly { value: FinancingOptionId; label: MessageKey }[];
 
 type RowKey =
   | 'rate'
@@ -70,94 +77,103 @@ function money(value: number): ReactNode {
 }
 
 function DscrValue({ dscr }: { dscr: DscrResult }) {
-  const { status, text } = dscrStatus(dscr);
+  const t = useT();
+  const { status, text } = dscrStatus(dscr, t);
   return (
     <span className="flex flex-col items-start gap-0.5">
       <span
         className={`num ${status === 'fail' ? 'font-medium text-bad' : ''}`}
       >
-        {dscr.value != null ? formatDscr(dscr.value) : 'N/A'}
+        {dscr.value != null ? formatDscr(dscr.value) : t('fin.na')}
       </span>
       <StatusPill status={status} text={text} />
       {dscr.coversDebtService === false ? (
-        <span className="text-xs text-bad">NOI doesn&apos;t cover P&amp;I</span>
+        <span className="text-xs text-bad">{t('fin.noiNoCover')}</span>
       ) : null}
     </span>
   );
 }
 
-function rentNeeded(dscr: DscrResult): ReactNode {
+function rentNeeded(dscr: DscrResult, t: TFunction): ReactNode {
   if (dscr.minimum == null) return '—';
-  if (dscr.meetsMinimum) return 'Met';
+  if (dscr.meetsMinimum) return t('fin.met');
   return dscr.rentForMinimum != null
-    ? `${currency.format(dscr.rentForMinimum)}/mo`
-    : 'N/A';
+    ? t('da.perMonth', { amount: currency.format(dscr.rentForMinimum) })
+    : t('fin.na');
 }
 
-function rowsFor(dscrMinimum: number | null): RowDef[] {
+function rowsFor(t: TFunction, dscrMinimum: number | null): RowDef[] {
   return [
     {
       key: 'rate',
-      label: 'Rate',
+      label: t('fin.rate'),
       option: (o) =>
         o.id === 'arm'
           ? `${(o.terms as ArmTerms).annualRatePct}% → ${(o.terms as ArmTerms).adjustedRatePct}%`
           : `${o.terms.annualRatePct}%`,
     },
-    { key: 'term', label: 'Term', option: (o) => `${o.terms.termYears} years` },
+    {
+      key: 'term',
+      label: t('fin.term'),
+      option: (o) => t('fin.years', { n: o.terms.termYears }),
+    },
     {
       key: 'down-payment',
-      label: 'Down payment',
+      label: t('fin.downPayment'),
       option: (o) =>
         `${currency.format(o.downPayment)} (${o.terms.downPaymentPct}%)`,
     },
     {
       key: 'loan-amount',
-      label: 'Loan amount',
+      label: t('fin.loanAmount'),
       option: (o) => currency.format(o.loanAmount),
     },
     {
       key: 'cash-invested',
-      label: 'Cash invested',
+      label: t('fin.cashInvested'),
       option: (o) => currency.format(o.totalCashInvested),
     },
     {
       key: 'monthly-pi',
-      label: 'Monthly P&I',
+      label: t('fin.monthlyPi'),
       phase: (p) => currency.format(p.monthlyPrincipalAndInterest),
     },
     {
       key: 'monthly-pmi',
-      label: 'Monthly PMI',
+      label: t('fin.monthlyPmi'),
       phase: (p) => currency.format(p.monthlyPmi),
     },
     {
       key: 'cash-flow',
-      label: 'Monthly cash flow',
+      label: t('fin.monthlyCashFlow'),
       phase: (p) => money(p.monthlyCashFlow),
     },
     {
       key: 'coc',
-      label: 'Cash-on-cash',
+      label: t('fin.coc'),
       phase: (p) =>
         p.cashOnCashReturn.value != null
           ? percent1.format(p.cashOnCashReturn.value)
-          : 'N/A',
+          : t('fin.na'),
     },
-    { key: 'dscr', label: 'DSCR', phase: (p) => <DscrValue dscr={p.dscr} /> },
+    {
+      key: 'dscr',
+      label: t('fin.dscr'),
+      phase: (p) => <DscrValue dscr={p.dscr} />,
+    },
     {
       key: 'rent-needed',
       label:
         dscrMinimum != null
-          ? `Rent for ${formatDscrMinimum(dscrMinimum)}`
-          : 'Rent for minimum',
-      phase: (p) => rentNeeded(p.dscr),
+          ? t('fin.rentFor', { min: formatDscrMinimum(dscrMinimum) })
+          : t('fin.rentForMin'),
+      phase: (p) => rentNeeded(p.dscr, t),
     },
   ];
 }
 
-function phaseTag(phase: FinancingPhase): string {
-  return `Yrs ${phase.fromYear}–${phase.toYear}`;
+function phaseTag(phase: FinancingPhase, t: TFunction): string {
+  return t('fin.phaseYears', { from: phase.fromYear, to: phase.toYear });
 }
 
 /** One matrix cell's content; `idPrefix` keeps the narrow layout's test ids distinct. */
@@ -170,6 +186,7 @@ function CellContent({
   option: FinancingOptionResult;
   idPrefix: string;
 }) {
+  const t = useT();
   // An option with invalid terms shows "—" everywhere (FR-011).
   if (!option.phases) return <>—</>;
   if (row.option) return <>{row.option(option)}</>;
@@ -183,7 +200,7 @@ function CellContent({
           data-testid={`${idPrefix}${row.key}-${option.id}-${i === 0 ? 'initial' : 'reset'}`}
           className="flex flex-col"
         >
-          <span className="text-xs text-muted">{phaseTag(phase)}</span>
+          <span className="text-xs text-muted">{phaseTag(phase, t)}</span>
           <span>{row.phase?.(phase)}</span>
         </span>
       ))}
@@ -198,6 +215,8 @@ function Breakdown({
   option: FinancingOptionResult;
   noiMonthly: number;
 }) {
+  const t = useT();
+  const tx = useTx();
   if (!option.phases) return null;
   return (
     <div
@@ -207,19 +226,24 @@ function Breakdown({
       {option.phases.map((phase) => (
         <p key={phase.label} className="num">
           {option.phases && option.phases.length > 1 ? (
-            <span className="font-medium">{phase.label}: </span>
+            <span className="font-medium">{tx(phase.label)}: </span>
           ) : null}
-          NOI {currency.format(noiMonthly)} − P&amp;I{' '}
-          {currency.format(phase.monthlyPrincipalAndInterest)} − PMI{' '}
-          {currency.format(phase.monthlyPmi)} = Cash flow{' '}
-          <span
-            className={
-              phase.monthlyCashFlow < 0 ? 'font-medium text-bad' : 'font-medium'
-            }
-          >
-            {currency.format(phase.monthlyCashFlow)}
-          </span>{' '}
-          /mo
+          {interpolateNodes(t('fin.breakdown'), {
+            noi: currency.format(noiMonthly),
+            pi: currency.format(phase.monthlyPrincipalAndInterest),
+            pmi: currency.format(phase.monthlyPmi),
+            cf: (
+              <span
+                className={
+                  phase.monthlyCashFlow < 0
+                    ? 'font-medium text-bad'
+                    : 'font-medium'
+                }
+              >
+                {currency.format(phase.monthlyCashFlow)}
+              </span>
+            ),
+          })}
         </p>
       ))}
     </div>
@@ -240,11 +264,13 @@ export function FinancingMatrix({
   onTermsChange,
   onReset,
 }: FinancingMatrixProps) {
+  const t = useT();
+  const tx = useTx();
   if (matrix.options === null) {
     return (
       <div data-testid="financing-matrix">
         <p data-testid="financing-matrix-na" className="text-sm text-muted">
-          {matrix.naReason}
+          {tx(matrix.naReason ?? '')}
         </p>
       </div>
     );
@@ -252,20 +278,20 @@ export function FinancingMatrix({
 
   const options = matrix.options;
   const selected = options.find((o) => o.id === matrix.selected) ?? options[0];
-  const rows = rowsFor(matrix.dscrMinimum);
+  const rows = rowsFor(t, matrix.dscrMinimum);
   const highlight = (id: FinancingOptionId) =>
     id === selected.id ? 'bg-accent-soft' : '';
 
   return (
     <div data-testid="financing-matrix" className="flex flex-col gap-4">
-      <p className="text-sm text-muted">
-        Same property, rent and expenses — only the debt changes. DSCR lenders
-        qualify on the property&apos;s income instead of yours.
-      </p>
+      <p className="text-sm text-muted">{t('fin.intro')}</p>
       <SegmentedOptions
-        label="Loan structure"
+        label={t('fin.loanStructure')}
         value={selected.id}
-        options={TOGGLE_OPTIONS}
+        options={TOGGLE_OPTIONS.map((o) => ({
+          value: o.value,
+          label: t(o.label),
+        }))}
         onValueChange={onSelect}
         data-testid="financing-toggle"
       />
@@ -273,7 +299,7 @@ export function FinancingMatrix({
       <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface sm:block">
         <table className="num w-full border-collapse text-[14px]">
           <caption className="sr-only">
-            Financing options for {scenarioName}
+            {t('fin.caption', { name: scenarioName })}
           </caption>
           <thead className="text-left">
             <tr>
@@ -281,7 +307,7 @@ export function FinancingMatrix({
                 scope="col"
                 className="border-b border-line px-3 py-2.5 text-[13px] font-medium text-muted"
               >
-                <span className="sr-only">Metric</span>
+                <span className="sr-only">{t('fin.metric')}</span>
               </th>
               {options.map((o) => (
                 <th
@@ -294,9 +320,11 @@ export function FinancingMatrix({
                     o.id === selected.id ? 'border-b-2 border-accent' : ''
                   }`}
                 >
-                  <span className="block font-semibold text-fg">{o.name}</span>
+                  <span className="block font-semibold text-fg">
+                    {tx(o.name)}
+                  </span>
                   <span className="block text-xs font-normal text-muted">
-                    {o.phases ? o.description : 'Fix the terms below'}
+                    {o.phases ? tx(o.description) : t('fin.fixTerms')}
                   </span>
                 </th>
               ))}
@@ -329,7 +357,10 @@ export function FinancingMatrix({
       {/* Narrow screens: the selected structure only, so the page never scrolls sideways. */}
       <dl
         data-testid="financing-narrow"
-        aria-label={`${selected.name} financing for ${scenarioName}`}
+        aria-label={t('fin.narrowLabel', {
+          option: tx(selected.name),
+          name: scenarioName,
+        })}
         className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-sm sm:hidden"
       >
         {rows.map((row) => (

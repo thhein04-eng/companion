@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, useTx } from 'shared-i18n';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Ripple } from 'shared-ui';
 import { GlossaryLink } from './glossary-link';
@@ -38,6 +39,8 @@ export function MetricCard({
   glossaryId,
   'data-testid': testId,
 }: MetricCardProps) {
+  const t = useT();
+  const tx = useTx();
   return (
     <div
       data-testid={testId}
@@ -47,7 +50,7 @@ export function MetricCard({
         <span className="text-[14px] font-medium text-fg">{label}</span>
         <Popover openOnHover>
           <PopoverTrigger
-            aria-label={`About the ${label}`}
+            aria-label={t('da.aboutThe', { name: label })}
             className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-[12px] text-muted hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             i
@@ -72,13 +75,13 @@ export function MetricCard({
             className="inline-flex items-center gap-1 rounded-full border border-line bg-sunk px-2 py-0.5 text-[12px] font-medium text-muted"
           >
             <span aria-hidden="true">ⓘ</span>
-            {statusText ?? 'Info'}
+            {statusText ?? t('da.info')}
           </span>
         ) : (
           <StatusPill status={status} text={statusText} />
         )}
       </div>
-      <p className="m-0 text-small text-muted">{explanation}</p>
+      <p className="m-0 text-small text-muted">{tx(explanation)}</p>
     </div>
   );
 }

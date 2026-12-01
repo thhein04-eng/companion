@@ -1,4 +1,5 @@
 import type { WealthProjection, WealthYear } from 'deal-analyzer-calculations';
+import { useT, useTx } from 'shared-i18n';
 import { Ripple, currency } from 'shared-ui';
 
 function Tile({
@@ -34,51 +35,57 @@ export function WealthSummary({
 }: {
   projection: WealthProjection & { years: WealthYear[] };
 }) {
+  const t = useT();
+  const tx = useTx();
   const last = projection.years[projection.years.length - 1];
   const { multiple, taxNaReason } = projection;
   return (
     <div data-testid="wealth-summary" className="flex flex-col gap-3">
-      <h3 className="eyebrow m-0">In year {last.year}</h3>
+      <h3 className="eyebrow m-0">{t('wealth.inYear', { year: last.year })}</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Tile
-          label="Net worth"
+          label={t('wealth.netWorth')}
           testId="wealth-net-worth"
           value={currency.format(last.netWorth)}
-          caption="Equity + cumulative cash flow"
+          caption={t('wealth.netWorthCaption')}
           negative={last.netWorth < 0}
         />
         <Tile
-          label="Equity"
+          label={t('wealth.equity')}
           testId="wealth-equity"
           value={currency.format(last.equity)}
           negative={last.equity < 0}
         />
         <Tile
-          label="Cumulative cash flow"
+          label={t('wealth.cumCashFlow')}
           testId="wealth-cum-cash-flow"
           value={currency.format(last.cumulativeCashFlow)}
           negative={last.cumulativeCashFlow < 0}
         />
         <Tile
-          label="Cumulative tax effect"
+          label={t('wealth.cumTax')}
           testId="wealth-cum-tax"
           value={
             taxNaReason || last.cumulativeTaxEffect == null
               ? '—'
               : currency.format(last.cumulativeTaxEffect)
           }
-          caption={taxNaReason ?? 'Positive = tax saved'}
+          caption={taxNaReason ? tx(taxNaReason) : t('wealth.taxSaved')}
           negative={(last.cumulativeTaxEffect ?? 0) < 0}
         />
         <Tile
-          label="Multiple on cash invested"
+          label={t('wealth.multiple')}
           testId="wealth-multiple"
           value={
-            multiple.value != null ? `${multiple.value.toFixed(1)}×` : 'N/A'
+            multiple.value != null
+              ? `${multiple.value.toFixed(1)}×`
+              : t('da.na')
           }
           caption={
-            multiple.naReason ??
-            `Net worth ÷ ${currency.format(projection.totalCashInvested)} invested`
+            (multiple.naReason ? tx(multiple.naReason) : null) ??
+            t('wealth.multipleCaption', {
+              amount: currency.format(projection.totalCashInvested),
+            })
           }
         />
       </div>

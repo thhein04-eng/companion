@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, useTx, type TFunction } from 'shared-i18n';
 import type {
   SensitivityCell,
   SensitivityGrid as SensitivityGridData,
@@ -19,9 +20,13 @@ export interface SensitivityGridProps {
 const minus = (text: string) => text.replace('-', '−');
 
 /** The compact text in a cell: whole dollars, or one decimal of a percent. */
-function cellText(cell: SensitivityCell, measure: SensitivityMeasure): string {
+function cellText(
+  cell: SensitivityCell,
+  measure: SensitivityMeasure,
+  t: TFunction,
+): string {
   const value = measure === 'cashFlow' ? cell.cashFlowMonthly : cell.cashOnCash;
-  if (value == null) return 'n/a';
+  if (value == null) return t('sens.na');
   if (measure === 'cashFlow') {
     return Math.round(value) === 0 ? '$0' : minus(dollars0.format(value));
   }
@@ -41,22 +46,34 @@ function cellLabel(
   columnLabel: string,
   amountText: string,
   isCurrent: boolean,
+  t: TFunction,
+  tx: (text: string) => string,
 ): string {
-  const where = `Rate ${cell.ratePct}%, ${variable} change ${columnLabel} (${amountText})`;
+  const where = t('sens.cellWhere', {
+    rate: cell.ratePct,
+    variable:
+      variable === 'price' ? t('sens.varPriceWord') : t('sens.varRentWord'),
+    column: columnLabel,
+    amount: amountText,
+  });
   const value = cellValue(cell, measure);
   let what: string;
   if (value == null) {
-    const name = measure === 'cashFlow' ? 'Cash flow' : 'Cash-on-Cash';
-    what = `${name} not available: ${cell.naReason ?? 'not valid'}`;
+    const name =
+      measure === 'cashFlow' ? t('sens.cashFlow') : t('sens.measureCoc');
+    what = t('sens.cellNotAvailable', {
+      name,
+      reason: cell.naReason ? tx(cell.naReason) : t('sens.notValid'),
+    });
   } else if (measure === 'cashFlow') {
-    what = `cash flow ${minus(currency.format(value))} per month`;
+    what = t('sens.cellCashFlow', { amount: minus(currency.format(value)) });
   } else {
-    what = `Cash-on-Cash ${minus(percent2.format(value))}`;
+    what = t('sens.cellCoc', { value: minus(percent2.format(value)) });
   }
   const flags = [
-    value != null && value < 0 ? 'negative' : null,
-    cell.meetsTarget === false ? 'below target' : null,
-    isCurrent ? 'current deal' : null,
+    value != null && value < 0 ? t('sens.flagNegative') : null,
+    cell.meetsTarget === false ? t('sens.flagBelow') : null,
+    isCurrent ? t('sens.flagCurrent') : null,
   ].filter(Boolean);
   return [`${where}: ${what}`, ...flags].join(', ');
 }
@@ -72,13 +89,15 @@ export function SensitivityGrid({
   measure,
   'data-testid': testId,
 }: SensitivityGridProps) {
+  const t = useT();
+  const tx = useTx();
   const { cellProps } = useGridNavigation(
     grid.rows.length + 1,
     grid.columns.length + 1,
   );
   const variable = grid.columnVariable;
   const measureName =
-    measure === 'cashFlow' ? 'Monthly cash flow' : 'Cash-on-Cash';
+    measure === 'cashFlow' ? t('sens.measureCashFlow') : t('sens.measureCoc');
 
   // The largest absolute figure sets the full tint (30%); smaller ones fade toward the surface.
   const values = grid.cells
@@ -90,7 +109,7 @@ export function SensitivityGrid({
   const amountText = (amount: number) =>
     variable === 'price'
       ? dollars0.format(amount)
-      : `${dollars0.format(amount)}/mo`;
+      : t('sens.perMonth', { amount: dollars0.format(amount) });
 
   return (
     <div
@@ -102,7 +121,13 @@ export function SensitivityGrid({
         className="num w-full border-collapse text-center text-[13px] text-fg"
       >
         <caption className="sr-only">
-          {measureName} by interest rate and {variable} change
+          {t('sens.gridCaption', {
+            measure: measureName,
+            variable:
+              variable === 'price'
+                ? t('sens.varPriceWord')
+                : t('sens.varRentWord'),
+          })}
         </caption>
         <thead>
           <tr>
@@ -110,8 +135,8 @@ export function SensitivityGrid({
               scope="col"
               className="sticky left-0 bg-surface p-1 text-[11px] font-medium text-muted"
             >
-              <span aria-hidden="true">Rate ↓</span>
-              <span className="sr-only">Interest rate</span>
+              <span aria-hidden="true">{t('sens.rateDown')}</span>
+              <span className="sr-only">{t('sens.interestRate')}</span>
             </th>
             {grid.columns.map((column, c) => (
               <th
@@ -128,7 +153,7 @@ export function SensitivityGrid({
                 <span className="block">{amountText(column.amount)}</span>
                 {grid.maoColumn?.index === c ? (
                   <span className="mt-0.5 block font-semibold text-accent">
-                    ≈ max offer
+                    {t('sens.maoColumn')}
                   </span>
                 ) : null}
               </th>
@@ -182,6 +207,8 @@ export function SensitivityGrid({
                       column.label,
                       amountText(column.amount),
                       isCurrent,
+                      t,
+                      tx,
                     )}
                     style={tint ? { backgroundColor: tint } : undefined}
                     className={`min-w-14 px-1 py-2 font-medium outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-accent ${
@@ -194,7 +221,7 @@ export function SensitivityGrid({
                         ▼
                       </span>
                     ) : null}
-                    {cellText(cell, measure)}
+                    {cellText(cell, measure, t)}
                   </td>
                 );
               })}

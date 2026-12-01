@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useT } from 'shared-i18n';
 import { buildScenarioBalanceComparison } from 'amortization-calculations';
 import type { AmortizationSchedule, LoanScenario } from 'shared-calculations';
 import {
@@ -31,6 +32,7 @@ export function ScenarioBalanceChart({
   schedules,
   scenarios,
 }: ScenarioBalanceChartProps) {
+  const t = useT();
   const { data, series, hiddenCount } = useMemo(() => {
     const byId = new Map(schedules.map((s) => [s.scenarioId, s]));
     const drawable: SeriesDef[] = [];
@@ -65,10 +67,10 @@ export function ScenarioBalanceChart({
 
   return (
     <LineChart
-      title="Balance by scenario"
+      title={t('amort.chartScenarioBalance')}
       description={
         hiddenCount > 0
-          ? `Showing scenarios in the first 8 positions; ${hiddenCount} more not drawn.`
+          ? t('amort.hiddenScenarios', { count: hiddenCount })
           : undefined
       }
       data-testid="chart-scenario-balance"
@@ -76,9 +78,12 @@ export function ScenarioBalanceChart({
       series={series}
       xTickValues={xTickValues}
       formatters={{
-        x: (n) => (n === 0 ? 'Start' : `Yr ${n / 12}`),
+        x: (n) =>
+          n === 0 ? t('chart.start') : t('chart.yearShort', { n: n / 12 }),
         tooltipX: (n) =>
-          n === 0 ? 'Start' : `Month ${n} · Year ${Math.ceil(n / 12)}`,
+          n === 0
+            ? t('chart.start')
+            : t('chart.monthYear', { month: n, year: Math.ceil(n / 12) }),
         y: formatCompactCurrency,
         tooltipY: formatUsd,
       }}

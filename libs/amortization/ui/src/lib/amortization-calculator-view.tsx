@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { interpolateNodes, useT } from 'shared-i18n';
 import {
   compareScenarios,
   computeLtv,
@@ -35,6 +36,7 @@ import { ScheduleTable } from './schedule-table';
 
 /** The Amortization Calculator page (spec 001), rendered at `/amortization`. */
 export function AmortizationCalculatorView() {
+  const t = useT();
   const { scenarios, activeScenarioId, activeScenario, updateActiveScenario } =
     useScenarios();
 
@@ -86,9 +88,9 @@ export function AmortizationCalculatorView() {
       <DealStrip
         profile={AMORTIZATION_PROFILE}
         headline={{
-          label: 'Total monthly payment',
+          label: t('amort.totalMonthly'),
           value: schedule?.summary.totalMonthlyPayment ?? null,
-          naReason: schedule ? null : 'Fix the loan inputs to see the payment.',
+          naReason: schedule ? null : t('payment.fixLoan'),
           format: (n) => currency.format(n),
           betterWhen: 'lower',
         }}
@@ -96,21 +98,25 @@ export function AmortizationCalculatorView() {
         payment={payment}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Amortization Calculator"
-        lede="Model a mortgage payment, its full schedule, real-estate costs, and early-payoff savings."
+        eyebrow={t('amort.analysis')}
+        title={t('amort.title')}
+        lede={t('amort.lede')}
       />
 
       {activeScenario.homePrice != null ? (
         <MetricBadgeGroup>
-          <MetricBadge label="LTV" value={ltv.value} naReason={ltv.naReason} />
+          <MetricBadge
+            label={t('amort.ltv')}
+            value={ltv.value}
+            naReason={ltv.naReason}
+          />
         </MetricBadgeGroup>
       ) : null}
 
       <Section>
         <SectionHeader
-          title="Extra payments"
-          lede="Pay down principal early and see the interest you save."
+          title={t('amort.extraTitle')}
+          lede={t('amort.extraLede')}
         />
         <ExtraPaymentPanel
           extraPayments={activeScenario.extraPayments}
@@ -118,13 +124,24 @@ export function AmortizationCalculatorView() {
         />
         {schedule?.baselineComparison ? (
           <p className="m-0 rounded-md bg-good-soft px-3.5 py-2.5 text-[14px] text-good">
-            Paying extra saves{' '}
-            <b className="num">
-              {currency.format(schedule.baselineComparison.interestSaved)}
-            </b>{' '}
-            in interest and{' '}
-            <b className="num">{schedule.baselineComparison.periodsSaved}</b>{' '}
-            payments versus the baseline schedule.
+            {interpolateNodes(
+              t('amort.extraSaves', {
+                interest: '{interest}',
+                periods: '{periods}',
+              }),
+              {
+                interest: (
+                  <b className="num">
+                    {currency.format(schedule.baselineComparison.interestSaved)}
+                  </b>
+                ),
+                periods: (
+                  <b className="num">
+                    {schedule.baselineComparison.periodsSaved}
+                  </b>
+                ),
+              },
+            )}
           </p>
         ) : null}
       </Section>
@@ -136,7 +153,7 @@ export function AmortizationCalculatorView() {
       {schedule ? (
         <Section>
           <SectionHeader
-            title="Amortization schedule"
+            title={t('amort.scheduleTitle')}
             actions={<ExportScheduleButton schedule={schedule} />}
           />
           <ScheduleTable
@@ -146,15 +163,12 @@ export function AmortizationCalculatorView() {
           />
         </Section>
       ) : (
-        <InputsMessage
-          errors={errors}
-          message="Fix the loan inputs to see the amortization schedule."
-        />
+        <InputsMessage errors={errors} message={t('amort.fixSchedule')} fix />
       )}
 
       {comparison ? (
         <Section>
-          <SectionHeader title="Compare scenarios" />
+          <SectionHeader title={t('amort.compareTitle')} />
           <ComparisonGrid
             comparison={comparison}
             columns={LOAN_COMPARISON_COLUMNS}

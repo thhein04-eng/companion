@@ -2,7 +2,9 @@
 
 import { SegmentedBar } from '@companion/charts';
 import type { DealFieldKey } from 'shared-calculations';
+import { useT } from 'shared-i18n';
 import { currency } from '../formatters';
+import { useDealLabels } from './deal-labels';
 import type { PaymentPart } from './page-profiles';
 
 /** Series per part, as in the reference payment bar (P&I seg1, tax seg2, ins seg4, HOA seg5, PMI seg3). */
@@ -40,20 +42,22 @@ export function PaymentBar({
   downPaymentPct: number | null;
   onActivate: (field: DealFieldKey) => void;
 }) {
+  const t = useT();
+  const { partLabel } = useDealLabels();
   const activate = (key: string) => {
     if (key !== 'principalAndInterest') onActivate(key as DealFieldKey);
   };
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-bg p-3.5">
       <SegmentedBar
-        title="Monthly payment"
-        description="Select a cost to edit it."
+        title={t('payment.title')}
+        description={t('payment.hint')}
         variant="bare"
         headingLevel={4}
         hideLegend
         segments={parts.map((p) => ({
           key: p.field,
-          label: p.label,
+          label: partLabel(p.field),
           value: p.monthly,
           color: COLOR[p.field] ?? 1,
         }))}
@@ -63,7 +67,7 @@ export function PaymentBar({
       />
       <ul
         data-testid="payment-legend"
-        aria-label="Payment parts"
+        aria-label={t('payment.partsLabel')}
         className="m-0 flex list-none flex-wrap items-center gap-x-[14px] gap-y-1 p-0 text-[13px] text-muted"
       >
         {parts.map((p) => {
@@ -75,9 +79,9 @@ export function PaymentBar({
           );
           const text =
             p.field === 'pmiAnnualRatePct' && p.monthly === 0
-              ? `PMI ${currency.format(0).replace('.00', '')}${
+              ? `${currency.format(0).replace('.00', '')}${
                   downPaymentPct != null && downPaymentPct >= 20
-                    ? ` at ${downPaymentPct}% down`
+                    ? ` ${t('payment.pmiDownAt', { pct: downPaymentPct })}`
                     : ''
                 }`
               : null;
@@ -85,24 +89,24 @@ export function PaymentBar({
             <li key={p.field} className="flex items-center gap-1.5">
               {swatch}
               {p.field === 'principalAndInterest' ? (
-                <span>{p.label}</span>
+                <span>{partLabel(p.field)}</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => activate(p.field)}
                   className="cursor-pointer rounded-xs text-fg underline decoration-line decoration-dotted underline-offset-2 hover:decoration-accent"
                 >
-                  {text ? 'PMI' : p.label}
+                  {text ? partLabel('pmiAnnualRatePct') : partLabel(p.field)}
                 </button>
               )}{' '}
-              <span className="num">
-                {text ? text.replace(/^PMI /, '') : currency.format(p.monthly)}
-              </span>
+              <span className="num">{text ?? currency.format(p.monthly)}</span>
             </li>
           );
         })}
         <li className="ml-auto font-semibold text-fg">
-          <span className="num">{currency.format(total)}</span>/mo
+          <span className="num">
+            {t('payment.perMonthTotal', { amount: currency.format(total) })}
+          </span>
         </li>
       </ul>
     </div>

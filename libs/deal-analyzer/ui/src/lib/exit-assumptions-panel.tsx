@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import {
   HOLD_PRESETS,
   resolveExitAssumptions,
@@ -26,11 +27,6 @@ export interface ExitAssumptionsPanelProps {
     patch: Pick<WealthAssumptions, 'landValuePct' | 'marginalTaxRatePct'>,
   ) => void;
 }
-
-const PRESETS = HOLD_PRESETS.map((n) => ({
-  value: String(n),
-  label: `${n} yrs`,
-}));
 
 function Group({
   title,
@@ -59,6 +55,11 @@ export function ExitAssumptionsPanel({
   onExampleRates,
   onTaxChange,
 }: ExitAssumptionsPanelProps) {
+  const t = useT();
+  const PRESETS = HOLD_PRESETS.map((n) => ({
+    value: String(n),
+    label: t('exitA.presetYrs', { n }),
+  }));
   const errorFor = (field: string) =>
     errors.find((e) => e.field === `rental.${field}`)?.message;
   const exit = resolveExitAssumptions(rental);
@@ -73,10 +74,10 @@ export function ExitAssumptionsPanel({
       data-testid="exit-assumptions"
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-[18px]"
     >
-      <Group title="Hold">
+      <Group title={t('exitA.hold')}>
         <div className="flex flex-wrap items-end gap-[var(--space-grid)]">
           <SegmentedOptions
-            label="Hold period"
+            label={t('exitA.holdPeriod')}
             data-testid="hold-presets"
             value={preset}
             options={PRESETS}
@@ -84,7 +85,7 @@ export function ExitAssumptionsPanel({
           />
           <div className="w-40">
             <NumberField
-              label="Hold (years)"
+              label={t('exitA.holdYearsLabel')}
               step={1}
               value={exit.holdYears}
               onValueChange={(v) => {
@@ -95,33 +96,33 @@ export function ExitAssumptionsPanel({
           </div>
         </div>
       </Group>
-      <Group title="Sale">
+      <Group title={t('exitA.sale')}>
         <div
           data-input-grid=""
           className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2"
         >
           <NumberField
-            label="Selling costs"
+            label={t('exitA.sellingCosts')}
             suffix="%"
             step={0.1}
             value={exit.sellingCostsPct}
             onValueChange={(v) => {
               if (v != null) onExitChange({ sellingCostsPct: v });
             }}
-            description="Commissions, transfer taxes and closing"
+            description={t('exitA.sellingHint')}
             error={errorFor('exit.sellingCostsPct')}
           />
         </div>
       </Group>
-      <Group title="Growth">
+      <Group title={t('exitA.growth')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-small text-muted">Shared with every page.</span>
+          <span className="text-small text-muted">{t('exitA.shared')}</span>
           <Button
             size="sm"
             data-testid="pro-forma-example-rates"
             onClick={onExampleRates}
           >
-            Use example rates (3% / 2.5% / 3.5%)
+            {t('exitA.exampleRates')}
           </Button>
         </div>
         <div
@@ -129,52 +130,52 @@ export function ExitAssumptionsPanel({
           className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2"
         >
           <NumberField
-            label="Rent growth"
+            label={t('wealth.rentGrowth')}
             suffix="%"
             step={0.1}
-            description="per year"
+            description={t('wealth.perYear')}
             value={rental.rentGrowthPct ?? 0}
             onValueChange={growth('rentGrowthPct')}
             error={errorFor('rentGrowthPct')}
           />
           <NumberField
-            label="Expense growth"
+            label={t('wealth.expenseGrowth')}
             suffix="%"
             step={0.1}
-            description="per year"
+            description={t('wealth.perYear')}
             value={rental.expenseGrowthPct ?? 0}
             onValueChange={growth('expenseGrowthPct')}
             error={errorFor('expenseGrowthPct')}
           />
           <NumberField
-            label="Appreciation"
+            label={t('wealth.appreciation')}
             suffix="%"
             step={0.1}
-            description="per year"
+            description={t('wealth.perYear')}
             value={rental.appreciationPct ?? 0}
             onValueChange={growth('appreciationPct')}
             error={errorFor('appreciationPct')}
           />
         </div>
       </Group>
-      <Group title="Tax">
+      <Group title={t('exitA.tax')}>
         <div
           data-input-grid=""
           className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2"
         >
           <NumberField
-            label="Land value share"
+            label={t('wealth.landShare')}
             suffix="%"
             step={0.1}
             value={wealth.landValuePct}
             onValueChange={(v) => {
               if (v != null) onTaxChange({ landValuePct: v });
             }}
-            description="Land doesn't depreciate; shared with Wealth Projection"
+            description={t('exitA.landHint')}
             error={errorFor('wealth.landValuePct')}
           />
           <NumberField
-            label="Marginal tax rate"
+            label={t('wealth.marginalTax')}
             suffix="%"
             step={0.1}
             value={wealth.marginalTaxRatePct}

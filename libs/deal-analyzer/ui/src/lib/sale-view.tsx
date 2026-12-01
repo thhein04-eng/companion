@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { computeSchedule, validateScenario } from 'shared-calculations';
@@ -34,11 +35,12 @@ import { useSaleEditor } from './use-sale-editor';
  * Strip. Works with or without a rental: a non-rental sale has no cash flow.
  */
 export function SaleView() {
+  const t = useT();
   const { activeScenario } = useScenarios();
   const editor = useSaleEditor();
   const rental = activeScenario.rental ?? null;
 
-  const { validation, schedule, rentalErrors, analysis, naMessage } =
+  const { validation, schedule, rentalErrors, analysis, naMessage, naFix } =
     useMemo(() => {
       const validation = validateScenario(activeScenario);
       const schedule = validation.valid
@@ -48,17 +50,28 @@ export function SaleView() {
       const rentalErrors = rental ? validateRental(rental) : [];
       let analysis: SaleAnalysis | null = null;
       let naMessage: string | null = null;
+      let naFix = false;
       // contracts/sale-ui.md: the first reason that applies.
-      if (!validation.valid || !schedule)
-        naMessage = 'Fix the loan inputs to see the result.';
-      else if (rentalErrors.length > 0)
-        naMessage = 'Fix the rental inputs to see the result.';
-      else {
+      if (!validation.valid || !schedule) {
+        naMessage = t('sale.fixLoan');
+        naFix = true;
+      } else if (rentalErrors.length > 0) {
+        naMessage = t('sale.fixRental');
+        naFix = true;
+      } else {
         analysis = analyzeSale(validation.scenario, schedule);
         naMessage = analysis.naReason;
+        naFix = naMessage?.startsWith('Fix') ?? false;
       }
-      return { validation, schedule, rentalErrors, analysis, naMessage };
-    }, [activeScenario]);
+      return {
+        validation,
+        schedule,
+        rentalErrors,
+        analysis,
+        naMessage,
+        naFix,
+      };
+    }, [activeScenario, t]);
 
   const assumptions = resolveSaleAssumptions(activeScenario);
   const result = analysis?.result ?? null;
@@ -78,7 +91,7 @@ export function SaleView() {
       <DealStrip
         profile={SALE_PROFILE}
         headline={{
-          label: 'Net profit',
+          label: t('sale.netProfit'),
           value: result?.totalNetProfit ?? null,
           naReason: naMessage,
           format: (n) => currency.format(n),
@@ -88,14 +101,14 @@ export function SaleView() {
         payment={payment}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Sale Profit & Exit Analyzer"
-        lede="Should you sell now? Profit, break-even price and an optional tax estimate."
-        note="Simplified model, not tax advice."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('sale.title')}
+        lede={t('sale.lede')}
+        note={t('wealth.note')}
       />
 
       <Section>
-        <SectionHeader title="Assumptions" />
+        <SectionHeader title={t('sale.assumptions')} />
         <SaleAssumptionsPanel
           assumptions={assumptions}
           rental={rental}
@@ -111,7 +124,7 @@ export function SaleView() {
       </Section>
 
       <Section>
-        <SectionHeader title="Result" />
+        <SectionHeader title={t('sale.result')} />
         {result ? (
           <SaleSummary result={result} unit={assumptions.exitUnit} />
         ) : (
@@ -119,20 +132,21 @@ export function SaleView() {
             data-testid="sale-na"
             errors={errors}
             message={naMessage}
+            fix={naFix}
           />
         )}
       </Section>
 
       {result ? (
         <Section>
-          <SectionHeader title="Break-even" />
+          <SectionHeader title={t('sale.breakEven')} />
           <BreakEvenCard result={result} />
         </Section>
       ) : null}
 
       {result && assumptions.tax.enabled ? (
         <Section>
-          <SectionHeader title="Tax estimate" />
+          <SectionHeader title={t('sale.taxEstimate')} />
           <SaleTaxPanel result={result} />
         </Section>
       ) : null}
@@ -142,7 +156,7 @@ export function SaleView() {
           href="/pro-forma"
           className="text-accent underline-offset-2 hover:underline"
         >
-          See IRR and year-by-year returns on Hold &amp; Exit →
+          {t('sale.seeIrr')}
         </Link>
       </p>
     </>

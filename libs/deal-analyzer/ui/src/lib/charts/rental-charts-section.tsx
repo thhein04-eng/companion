@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import { projectRental } from 'deal-analyzer-calculations';
 import type { AmortizationSchedule, LoanScenario } from 'shared-calculations';
@@ -18,6 +19,7 @@ export function RentalChartsSection({
   scenario,
   schedule,
 }: RentalChartsSectionProps) {
+  const t = useT();
   const projection = useMemo(
     () => projectRental(scenario, schedule),
     [scenario, schedule],
@@ -25,7 +27,7 @@ export function RentalChartsSection({
   return (
     <section className="flex flex-col gap-[var(--space-section)]">
       <h2 className="m-0 font-display text-h2 font-semibold text-fg">
-        Over the loan term
+        {t('rchart.overTerm')}
       </h2>
       <div className="grid gap-[var(--space-card)]">
         <RentalCashFlowChart projection={projection} />

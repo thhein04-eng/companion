@@ -1,36 +1,41 @@
 import type { ExitResult, ProFormaYear } from 'deal-analyzer-calculations';
+import { useT, type MessageKey } from 'shared-i18n';
 import { currency, tableClass, tdClass, thClass } from 'shared-ui';
 
 const COLUMNS: {
   key: string;
-  label: string;
+  label: MessageKey;
   get: (y: ProFormaYear) => number | null;
 }[] = [
-  { key: 'gross-income', label: 'Gross income', get: (y) => y.grossIncome },
-  { key: 'opex', label: 'Operating expenses', get: (y) => y.operatingExpenses },
-  { key: 'noi', label: 'NOI', get: (y) => y.noi },
-  { key: 'debt-service', label: 'Debt service', get: (y) => y.debtService },
+  { key: 'gross-income', label: 'pf.colGross', get: (y) => y.grossIncome },
+  { key: 'opex', label: 'pf.colOpex', get: (y) => y.operatingExpenses },
+  { key: 'noi', label: 'pf.colNoi', get: (y) => y.noi },
+  { key: 'debt-service', label: 'pf.colDebt', get: (y) => y.debtService },
   {
     key: 'extra-principal',
-    label: 'Extra principal',
+    label: 'pf.colExtra',
     get: (y) => y.extraPrincipal,
   },
   {
     key: 'cash-to-investor',
-    label: 'Cash to investor',
+    label: 'pf.colCashToInvestor',
     get: (y) => y.cashToInvestor,
   },
-  { key: 'interest', label: 'Interest', get: (y) => y.interest },
-  { key: 'depreciation', label: 'Depreciation', get: (y) => y.depreciation },
-  { key: 'taxable', label: 'Taxable income', get: (y) => y.taxableIncome },
-  { key: 'tax-effect', label: 'Tax effect', get: (y) => y.taxEffect },
+  { key: 'interest', label: 'wealth.colInterest', get: (y) => y.interest },
+  {
+    key: 'depreciation',
+    label: 'wealth.colDepreciation',
+    get: (y) => y.depreciation,
+  },
+  { key: 'taxable', label: 'wealth.colTaxable', get: (y) => y.taxableIncome },
+  { key: 'tax-effect', label: 'wealth.colTaxEffect', get: (y) => y.taxEffect },
   {
     key: 'after-tax-cf',
-    label: 'After-tax cash flow',
+    label: 'pf.colAfterTaxCf',
     get: (y) => y.afterTaxCashFlow,
   },
-  { key: 'balance', label: 'Loan balance', get: (y) => y.loanBalance },
-  { key: 'value', label: 'Property value', get: (y) => y.propertyValue },
+  { key: 'balance', label: 'wealth.colBalance', get: (y) => y.loanBalance },
+  { key: 'value', label: 'wealth.colValue', get: (y) => y.propertyValue },
 ];
 
 function Money({ value }: { value: number | null }) {
@@ -51,28 +56,29 @@ export function ProFormaTable({
   /** The owner's move-out year of a house-hacked deal, marked on its row (spec 012 FR-016). */
   moveOutYear?: number | null;
 }) {
+  const t = useT();
   const sale: [string, string, number][] = [
-    ['sale-price', 'Sale price', result.salePrice],
-    ['selling-costs', 'Selling costs', -result.sellingCosts],
-    ['payoff', 'Loan payoff', -result.loanPayoff],
-    ['net-proceeds', 'Net proceeds', result.netSaleProceeds],
+    ['sale-price', t('pf.salePrice'), result.salePrice],
+    ['selling-costs', t('pf.sellingCosts'), -result.sellingCosts],
+    ['payoff', t('pf.loanPayoff'), -result.loanPayoff],
+    ['net-proceeds', t('pf.netProceeds'), result.netSaleProceeds],
   ];
   return (
     <div data-testid="pro-forma-table" className="flex flex-col gap-2">
       <div
         role="region"
-        aria-label="Pro forma by year"
+        aria-label={t('pf.byYear')}
         tabIndex={0}
         className="min-w-0 overflow-x-auto rounded-xl border border-line bg-surface"
       >
         <table className={tableClass}>
           <caption className="sr-only">
-            Pro forma for a {result.holdYears}-year hold, with the sale
+            {t('pf.caption', { years: result.holdYears })}
           </caption>
           <thead>
             <tr>
               <th scope="col" className={thClass}>
-                Year
+                {t('wealth.year')}
               </th>
               {COLUMNS.map((c) => (
                 <th
@@ -80,7 +86,7 @@ export function ProFormaTable({
                   scope="col"
                   className={`${thClass} whitespace-nowrap text-right`}
                 >
-                  {c.label}
+                  {t(c.label)}
                 </th>
               ))}
             </tr>
@@ -95,7 +101,7 @@ export function ProFormaTable({
                       data-testid="move-out-marker"
                       className="ml-2 rounded-full bg-sunk px-2 py-0.5 text-[11.5px] font-semibold text-fg"
                     >
-                      Move out
+                      {t('wealth.moveOut')}
                     </span>
                   ) : null}
                 </th>
@@ -112,7 +118,7 @@ export function ProFormaTable({
             ))}
             <tr data-testid="pro-forma-sale" className="bg-sunk font-semibold">
               <th scope="row" className={`${tdClass} text-left`}>
-                Sale
+                {t('pf.sale')}
               </th>
               {sale.map(([key, label, value]) => (
                 <td
@@ -131,13 +137,8 @@ export function ProFormaTable({
           </tbody>
         </table>
       </div>
-      <p className="m-0 text-[12.5px] text-muted">
-        Cash to investor includes extra principal payments as an outflow.
-      </p>
-      <p className="m-0 text-[12.5px] text-muted">
-        Depreciation: building value ÷ 27.5 years (land excluded). Simplified
-        model; not tax advice.
-      </p>
+      <p className="m-0 text-[12.5px] text-muted">{t('pf.cashNote')}</p>
+      <p className="m-0 text-[12.5px] text-muted">{t('pf.depNote')}</p>
     </div>
   );
 }

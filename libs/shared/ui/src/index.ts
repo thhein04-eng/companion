@@ -16,3 +16,4 @@ export * from './lib/rent-roll-editor';
 export * from './lib/use-grid-navigation';
 export * from './lib/occupancy-view-switch';
 export * from './lib/deal';
+export * from './lib/not-found-view';

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, useTx, type TFunction } from 'shared-i18n';
 import type {
   MaxOfferResult,
   OfferFigures,
@@ -18,11 +19,6 @@ import {
 } from 'shared-ui';
 import { dollars0, minus } from './sensitivity-format';
 
-const TARGET_MEASURES = [
-  { value: 'cashOnCash', label: 'Cash-on-Cash' },
-  { value: 'cashFlow', label: 'Monthly cash flow' },
-] as const;
-
 export interface MaxOfferCardProps {
   /** The deal's current price. */
   homePrice: number;
@@ -37,11 +33,15 @@ export interface MaxOfferCardProps {
 }
 
 /** The target's measure at one price: "$300.52/mo" or "8.12%". */
-function figure(f: OfferFigures, measure: SensitivityMeasure): string {
+function figure(
+  f: OfferFigures,
+  measure: SensitivityMeasure,
+  t: TFunction,
+): string {
   const v = measure === 'cashFlow' ? f.cashFlowMonthly : f.cashOnCash;
-  if (v == null) return 'n/a';
+  if (v == null) return t('sens.na');
   return measure === 'cashFlow'
-    ? `${minus(currency.format(v))}/mo`
+    ? t('sens.perMonth', { amount: minus(currency.format(v)) })
     : minus(percent2.format(v));
 }
 
@@ -58,12 +58,18 @@ export function MaxOfferCard({
   onValueChange,
   onUsePrice,
 }: MaxOfferCardProps) {
+  const t = useT();
+  const tx = useTx();
+  const TARGET_MEASURES = [
+    { value: 'cashOnCash', label: t('sens.measureCoc') },
+    { value: 'cashFlow', label: t('sens.measureCashFlow') },
+  ] as const;
   const targetError = errors[0]?.message;
   return (
     <Card data-testid="max-offer-card" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <SegmentedControl
-          label="Target measure"
+          label={t('sens.targetMeasure')}
           showLabel
           value={target.measure}
           options={TARGET_MEASURES}
@@ -72,7 +78,7 @@ export function MaxOfferCard({
         />
         <div data-testid="target-value" className="w-44">
           <NumberField
-            label="At least"
+            label={t('sens.atLeast')}
             variant={target.measure === 'cashFlow' ? 'currency' : 'plain'}
             suffix={target.measure === 'cashOnCash' ? '%' : undefined}
             step={target.measure === 'cashOnCash' ? 0.5 : 25}
@@ -86,7 +92,7 @@ export function MaxOfferCard({
             data-testid="target-default"
             className="m-0 pb-2 text-small text-muted"
           >
-            Default target. Change it to set yours.
+            {t('sens.defaultTarget')}
           </p>
         ) : null}
       </div>
@@ -109,10 +115,10 @@ export function MaxOfferCard({
             className="m-0 text-[15px] font-medium text-bad"
           >
             <span aria-hidden="true">✕ </span>
-            {result.reason}
+            {tx(result.reason)}
           </p>
         ) : targetError ? null : (
-          <p className="m-0 text-small text-muted">{result.reason}</p>
+          <p className="m-0 text-small text-muted">{tx(result.reason)}</p>
         )}
       </div>
     </Card>
@@ -130,6 +136,7 @@ function Found({
   measure: SensitivityMeasure;
   onUsePrice: (price: number) => void;
 }) {
+  const t = useT();
   const delta = result.deltaFromCurrent;
   const pct = minus(
     `${delta > 0 ? '+' : ''}${percent1.format(result.deltaPct)}`,
@@ -139,7 +146,7 @@ function Found({
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-[13px] font-medium text-muted">
-          Max allowable offer
+          {t('sens.maxOffer')}
         </span>
         <strong
           data-testid="max-offer-price"
@@ -150,8 +157,12 @@ function Found({
       </div>
       <p data-testid="max-offer-delta" className="m-0 text-[14px] text-fg">
         {sameAsCurrent
-          ? `The same as your price of ${dollars0.format(homePrice)}.`
-          : `${dollars0.format(Math.abs(delta))} ${delta < 0 ? 'below' : 'above'} your price of ${dollars0.format(homePrice)} (${pct}).`}
+          ? t('sens.sameAsPrice', { price: dollars0.format(homePrice) })
+          : t(delta < 0 ? 'sens.below' : 'sens.above', {
+              amount: dollars0.format(Math.abs(delta)),
+              price: dollars0.format(homePrice),
+              pct,
+            })}
       </p>
       {result.currentMeets ? (
         <p
@@ -159,17 +170,17 @@ function Found({
           className="m-0 text-[14px] font-medium text-good"
         >
           <span aria-hidden="true">✓ </span>
-          Your price already meets this target.
+          {t('sens.alreadyMeets')}
         </p>
       ) : null}
       <dl className="num m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
-        <dt className="text-muted">At the offer</dt>
+        <dt className="text-muted">{t('sens.atOffer')}</dt>
         <dd className="m-0 font-semibold text-fg">
-          {figure(result.atOffer, measure)}
+          {figure(result.atOffer, measure, t)}
         </dd>
-        <dt className="text-muted">At your price</dt>
+        <dt className="text-muted">{t('sens.atYourPrice')}</dt>
         <dd className="m-0 font-semibold text-fg">
-          {figure(result.atCurrent, measure)}
+          {figure(result.atCurrent, measure, t)}
         </dd>
       </dl>
       {sameAsCurrent ? null : (
@@ -179,7 +190,7 @@ function Found({
             data-testid="use-max-offer"
             onClick={() => onUsePrice(result.price)}
           >
-            Use this price
+            {t('sens.usePrice')}
           </Button>
         </div>
       )}

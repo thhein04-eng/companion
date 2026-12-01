@@ -1,0 +1,22 @@
+/** App-wide strings: navigation, language switcher, shell chrome, shared actions. */
+export const core = {
+  'language.label': 'Language',
+  'language.switcherName': 'Language / ဘာသာစကား',
+  'language.changedTo': 'Language changed to {language}',
+  'nav.amortization': 'Amortization Calculator',
+  'nav.deal-analyzer': 'Rental Deal Analyzer',
+  'nav.financing': 'DSCR & Financing',
+  'nav.wealth': 'Wealth Projection',
+  'nav.pro-forma': 'Hold & Exit',
+  'nav.sale': 'Sale Profit',
+  'nav.sensitivity': 'Sensitivity',
+  'nav.refinance': 'Refinance',
+  'nav.glossary': 'Glossary',
+  'app.name': 'Companion',
+  'shell.expandNav': 'Expand navigation',
+  'shell.collapseNav': 'Collapse navigation',
+  'shell.primaryNav': 'Primary',
+  'shell.openNav': 'Open navigation',
+  'shell.closeNav': 'Close navigation',
+  'shell.navigation': 'Navigation',
+} as const;

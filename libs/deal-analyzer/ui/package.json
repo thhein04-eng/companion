@@ -25,6 +25,7 @@
     "deal-analyzer-calculations": "*",
     "@ui-sdk/core": "0.1.0-beta.1",
     "@ui-sdk/react": "0.1.0-beta.1",
-    "@companion/charts": "*"
+    "@companion/charts": "*",
+    "shared-i18n": "*"
   }
 }

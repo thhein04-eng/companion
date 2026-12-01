@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import { computeSchedule, validateScenario } from 'shared-calculations';
 import {
@@ -31,11 +32,12 @@ import { WealthTable } from './wealth-table';
  * scenario store with the other pages (spec 003 FR-004).
  */
 export function WealthView() {
+  const t = useT();
   const { activeScenario } = useScenarios();
   const { setWealth, setGrowth, applyTypicalRates } = useWealthEditor();
   const rental = activeScenario.rental ?? null;
 
-  const { validation, schedule, rentalErrors, projection, naMessage } =
+  const { validation, schedule, rentalErrors, projection, naMessage, naFix } =
     useMemo(() => {
       const validation = validateScenario(activeScenario);
       const schedule = validation.valid
@@ -45,19 +47,30 @@ export function WealthView() {
       const rentalErrors = rental ? validateRental(rental) : [];
       // Spec 008 FR-014: the first reason that applies, so the section never goes blank.
       let naMessage: string | null = null;
+      let naFix = false;
       let projection: WealthProjection | null = null;
       if (!rental) {
-        naMessage = 'Add rent to project net worth.';
+        naMessage = t('wealth.addRent');
       } else if (rentalErrors.length > 0) {
-        naMessage = 'Fix the rental inputs to see the projection.';
+        naMessage = t('wealth.fixRental');
+        naFix = true;
       } else if (!validation.valid || !schedule) {
-        naMessage = 'Fix the loan inputs to see the projection.';
+        naMessage = t('wealth.fixLoan');
+        naFix = true;
       } else {
         projection = projectWealth(validation.scenario, schedule);
         naMessage = projection.naReason;
+        naFix = naMessage?.startsWith('Fix') ?? false;
       }
-      return { validation, schedule, rentalErrors, projection, naMessage };
-    }, [activeScenario]);
+      return {
+        validation,
+        schedule,
+        rentalErrors,
+        projection,
+        naMessage,
+        naFix,
+      };
+    }, [activeScenario, t]);
 
   const ready =
     projection?.years != null
@@ -76,7 +89,7 @@ export function WealthView() {
       <DealStrip
         profile={WEALTH_PROFILE}
         headline={{
-          label: 'Net worth',
+          label: t('wealth.netWorth'),
           value: horizon?.netWorth ?? null,
           naReason: naMessage,
           format: (n) => currency.format(n),
@@ -86,15 +99,15 @@ export function WealthView() {
         payment={payment}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Wealth Projection"
-        lede="Project equity, cash flow and net worth over time."
-        note="Simplified model, not tax advice."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('wealth.title')}
+        lede={t('wealth.lede')}
+        note={t('wealth.note')}
       />
 
       {rental ? (
         <Section>
-          <SectionHeader title="Projection assumptions" />
+          <SectionHeader title={t('wealth.assumptionsTitle')} />
           <WealthAssumptionsPanel
             rental={rental}
             errors={[...validateWealth(rental), ...rentalErrors]}
@@ -106,7 +119,7 @@ export function WealthView() {
       ) : null}
 
       <Section>
-        <SectionHeader title="Net worth over time" />
+        <SectionHeader title={t('wealth.overTime')} />
         {ready ? (
           <>
             <WealthSummary projection={ready} />
@@ -117,13 +130,14 @@ export function WealthView() {
             data-testid="wealth-na"
             errors={errors}
             message={naMessage}
+            fix={naFix}
           />
         )}
       </Section>
 
       {ready ? (
         <Section>
-          <SectionHeader title="Year by year" />
+          <SectionHeader title={t('wealth.yearByYear')} />
           <WealthTable
             projection={ready}
             hasExtraPayments={activeScenario.extraPayments.length > 0}

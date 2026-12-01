@@ -3,6 +3,7 @@ import {
   type DealFieldKey,
   type FieldError,
 } from 'shared-calculations';
+import type { MessageKey } from 'shared-i18n';
 
 /** Sheet group order (Property → Loan → Monthly costs → Rental), for "first invalid" (FR-023). */
 const ORDER = Object.keys(DEAL_FIELD_LABELS) as DealFieldKey[];
@@ -33,10 +34,12 @@ export function dealErrors(
     }));
 }
 
-/** "Rate" for a shared field, or a readable fallback for nested rental fields. */
-export function errorLabel(field: string): string {
+/** Catalogue key of "Rate" for a shared field, or a readable fallback for nested rental fields. */
+export function errorLabelKey(field: string): MessageKey {
   if (field.startsWith('rental.units') || field === 'rental.moveOutYears') {
-    return 'Rent roll';
+    return 'field.rentRoll';
   }
-  return DEAL_FIELD_LABELS[field as DealFieldKey] ?? 'Rental input';
+  return field in DEAL_FIELD_LABELS
+    ? (`field.${field}` as MessageKey)
+    : 'field.rentalInput';
 }

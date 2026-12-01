@@ -7,14 +7,15 @@ import {
 } from 'shared-calculations';
 import { currency } from './formatters';
 import { NumberField } from './number-field';
+import { useT, type MessageKey } from 'shared-i18n';
 import type { RentalPatch } from 'shared-data-access';
 import { RentRollEditor } from './rent-roll-editor';
 import { SegmentedControl } from './ds/segmented-control';
 
 const PAID_BY = [
-  { value: 'landlord', label: 'Landlord' },
-  { value: 'rubs', label: 'Tenants (RUBS)' },
-] as const;
+  { value: 'landlord', label: 'rental.paidByLandlord' },
+  { value: 'rubs', label: 'rental.paidByRubs' },
+] as const satisfies readonly { value: string; label: MessageKey }[];
 
 export interface RentalInputsPanelProps {
   rental: RentalAssumptions | null;
@@ -59,6 +60,7 @@ export function RentalInputsPanel({
   totalCashInvested,
   hideGrowth = false,
 }: RentalInputsPanelProps) {
+  const t = useT();
   // The rent roll (spec 012 US1): one "Monthly rent" field for a plain single unit, unit cards
   // once there are two or more.
   const rentField = (
@@ -84,9 +86,7 @@ export function RentalInputsPanel({
               when the first keystroke creates the rental. */}
           <div className="sm:col-span-2">{rentField}</div>
         </div>
-        <p className="m-0 text-small text-muted">
-          Enter rent to analyze this as a rental.
-        </p>
+        <p className="m-0 text-small text-muted">{t('rental.enterRentHint')}</p>
       </div>
     );
   }
@@ -133,25 +133,25 @@ export function RentalInputsPanel({
       >
         <div className="sm:col-span-2">{rentField}</div>
         <NumberField
-          label="Other monthly income"
+          label={t('rental.otherIncome')}
           variant="currency"
           min={0}
           value={rental.otherMonthlyIncome}
           onValueChange={(value) =>
             onChange({ otherMonthlyIncome: value ?? 0 })
           }
-          description="Parking, laundry, storage, and similar."
+          description={t('rental.otherIncomeHint')}
           error={errorFor(errors, 'otherMonthlyIncome')}
         />
-        {percentField('vacancyPct', 'Vacancy rate')}
-        {percentField('managementPct', 'Property management')}
-        {percentField('maintenanceReservePct', 'Maintenance reserve')}
-        {percentField('capexReservePct', 'CapEx reserve')}
+        {percentField('vacancyPct', t('rental.vacancy'))}
+        {percentField('managementPct', t('rental.management'))}
+        {percentField('maintenanceReservePct', t('rental.maintenance'))}
+        {percentField('capexReservePct', t('rental.capex'))}
       </div>
 
       {hideGrowth ? null : (
         <div className="flex flex-col gap-3 border-t border-line pt-4">
-          <h4 className="eyebrow m-0">Growth assumptions</h4>
+          <h4 className="eyebrow m-0">{t('rental.growthHeading')}</h4>
           <GrowthFields rental={rental} errors={errors} onChange={onChange} />
         </div>
       )}
@@ -159,7 +159,7 @@ export function RentalInputsPanel({
       {/* Custom Operating Expenses Sub-Section */}
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <div className="flex items-baseline justify-between">
-          <h4 className="eyebrow m-0">Custom operating expenses</h4>
+          <h4 className="eyebrow m-0">{t('rental.customHeading')}</h4>
           <button
             type="button"
             onClick={() =>
@@ -170,7 +170,7 @@ export function RentalInputsPanel({
             }
             className="cursor-pointer rounded-xs text-[13px] font-medium text-accent underline-offset-2 hover:underline"
           >
-            + Add expense
+            {t('rental.addExpense')}
           </button>
         </div>
 
@@ -188,7 +188,7 @@ export function RentalInputsPanel({
                       htmlFor={`custom-expense-${index}`}
                       className="mb-1.5 block text-label font-medium text-muted"
                     >
-                      Expense name
+                      {t('rental.expenseName')}
                     </label>
                     <input
                       id={`custom-expense-${index}`}
@@ -202,13 +202,13 @@ export function RentalInputsPanel({
                         };
                         handleCustomExpensesChange(updated);
                       }}
-                      placeholder="e.g. Utilities, Water, Trash"
+                      placeholder={t('rental.expensePlaceholder')}
                       className="h-[var(--control-h)] w-full rounded-sm border border-line bg-surface px-3 text-[15px] text-fg placeholder:text-muted focus:border-accent focus:outline-2 focus:outline-offset-1 focus:outline-accent"
                     />
                   </div>
                   <div className="w-36">
                     <NumberField
-                      label="Monthly amount"
+                      label={t('rental.monthlyAmount')}
                       variant="currency"
                       min={0}
                       value={item.monthlyAmount}
@@ -239,16 +239,19 @@ export function RentalInputsPanel({
                     }}
                     className="h-9 cursor-pointer rounded-xs px-2 text-[13px] font-medium text-bad hover:bg-bad-soft"
                   >
-                    Remove
+                    {t('rental.remove')}
                   </button>
                 </div>
                 {/* Who pays (spec 012 US4): RUBS bills a share back to the tenants as income. */}
                 <div className="flex flex-wrap items-end gap-3">
                   <SegmentedControl
-                    label="Paid by"
+                    label={t('rental.paidBy')}
                     showLabel
                     value={item.paidBy ?? 'landlord'}
-                    options={PAID_BY}
+                    options={PAID_BY.map((o) => ({
+                      value: o.value,
+                      label: t(o.label),
+                    }))}
                     onValueChange={(paidBy) =>
                       onChange((r) =>
                         r ? updateCustomExpense(r, index, { paidBy }) : r,
@@ -258,7 +261,7 @@ export function RentalInputsPanel({
                   {item.paidBy === 'rubs' ? (
                     <div className="w-36">
                       <NumberField
-                        label="Recovered"
+                        label={t('rental.recovered')}
                         suffix="%"
                         min={0}
                         step={5}
@@ -287,21 +290,21 @@ export function RentalInputsPanel({
             ))}
           </div>
         ) : (
-          <p className="m-0 text-small text-muted">
-            No custom utility or service expenses added.
-          </p>
+          <p className="m-0 text-small text-muted">{t('rental.noCustom')}</p>
         )}
       </div>
 
       <div className="flex flex-col gap-2 border-t border-line pt-4">
         <div className="flex items-baseline justify-between">
-          <h4 className="eyebrow m-0">Cash invested</h4>
+          <h4 className="eyebrow m-0">{t('rental.cashInvestedHeading')}</h4>
           {totalCashInvested != null ? (
             <span
               data-testid="total-cash-invested"
               className="num text-small text-fg"
             >
-              Total {currency.format(totalCashInvested)} (incl. down payment)
+              {t('rental.totalCash', {
+                amount: currency.format(totalCashInvested),
+              })}
             </span>
           ) : null}
         </div>
@@ -310,7 +313,7 @@ export function RentalInputsPanel({
           className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2"
         >
           <NumberField
-            label="Closing costs"
+            label={t('rental.closingCosts')}
             variant="currency"
             min={0}
             value={rental.closingCosts}
@@ -318,7 +321,7 @@ export function RentalInputsPanel({
             error={errorFor(errors, 'closingCosts')}
           />
           <NumberField
-            label="Rehab budget"
+            label={t('rental.rehab')}
             variant="currency"
             min={0}
             value={rental.rehabBudget}
@@ -327,17 +330,14 @@ export function RentalInputsPanel({
           />
         </div>
       </div>
-      <p className="m-0 text-[12.5px] text-muted">
-        Percentages are of gross scheduled income. Property tax, insurance, and
-        HOA come from Monthly costs.
-      </p>
+      <p className="m-0 text-[12.5px] text-muted">{t('rental.percentNote')}</p>
       <div>
         <button
           type="button"
           onClick={() => onChange(null)}
           className="cursor-pointer self-start rounded-xs text-[13px] text-muted underline underline-offset-2 hover:text-bad"
         >
-          Remove rental analysis
+          {t('rental.removeAnalysis')}
         </button>
       </div>
     </div>
@@ -358,6 +358,7 @@ export function GrowthFields({
   errors: FieldError[];
   onChange: (patch: Partial<RentalAssumptions>) => void;
 }) {
+  const t = useT();
   const field = (
     key: 'rentGrowthPct' | 'expenseGrowthPct' | 'appreciationPct',
     label: string,
@@ -366,7 +367,7 @@ export function GrowthFields({
       label={label}
       suffix="%"
       step={0.1}
-      description="per year"
+      description={t('rental.perYear')}
       value={rental[key] ?? 0}
       onValueChange={(value) => onChange({ [key]: value ?? 0 })}
       error={errorFor(errors, key)}
@@ -377,9 +378,9 @@ export function GrowthFields({
       data-input-grid=""
       className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2"
     >
-      {field('rentGrowthPct', 'Rent growth')}
-      {field('expenseGrowthPct', 'Expense growth')}
-      {field('appreciationPct', 'Appreciation')}
+      {field('rentGrowthPct', t('rental.rentGrowth'))}
+      {field('expenseGrowthPct', t('rental.expenseGrowth'))}
+      {field('appreciationPct', t('rental.appreciation'))}
     </div>
   );
 }

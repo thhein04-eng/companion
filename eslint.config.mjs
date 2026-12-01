@@ -49,6 +49,7 @@ export default [
                 'type:ui',
                 'type:data-access',
                 'type:calc',
+                'type:util',
               ],
             },
             {
@@ -57,11 +58,21 @@ export default [
                 'type:ui',
                 'type:data-access',
                 'type:calc',
+                'type:util',
               ],
             },
             {
               sourceTag: 'type:data-access',
-              onlyDependOnLibsWithTags: ['type:data-access', 'type:calc'],
+              onlyDependOnLibsWithTags: [
+                'type:data-access',
+                'type:calc',
+                'type:util',
+              ],
+            },
+            {
+              // Spec 016: shared-i18n is a leaf; calculation libs must never depend on it.
+              sourceTag: 'type:util',
+              onlyDependOnLibsWithTags: ['type:util'],
             },
             {
               sourceTag: 'type:calc',
@@ -98,11 +109,14 @@ export default [
         },
         {
           selector: 'Literal[value=/(^|[\\s:])text-faint([\\s/]|$)/]',
-          message: 'faint is decoration-only (spec 010 FR-035); use text-muted.',
+          message:
+            'faint is decoration-only (spec 010 FR-035); use text-muted.',
         },
         {
-          selector: 'TemplateElement[value.raw=/(^|[\\s:])text-faint([\\s/]|$)/]',
-          message: 'faint is decoration-only (spec 010 FR-035); use text-muted.',
+          selector:
+            'TemplateElement[value.raw=/(^|[\\s:])text-faint([\\s/]|$)/]',
+          message:
+            'faint is decoration-only (spec 010 FR-035); use text-muted.',
         },
       ],
     },

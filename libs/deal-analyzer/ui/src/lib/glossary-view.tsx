@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { tPlural, useT, type MessageKey } from 'shared-i18n';
 import { PageHeader, Section, SectionHeader } from 'shared-ui';
 import { GlossaryEntryCard } from './glossary-entry-card';
+import { useGlossaryEntries } from './glossary-localize';
 import { GLOSSARY_ENTRIES } from './glossary-entries';
 import { filterGlossary } from './glossary-filter';
 import { GLOSSARY_CATEGORIES, type GlossaryCategoryId } from './glossary-types';
@@ -22,19 +24,22 @@ const chip = (active: boolean) =>
  * one entry.
  */
 export function GlossaryView() {
+  const t = useT();
+  const entries = useGlossaryEntries();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryChoice>('all');
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const searchId = useId();
 
   const results = useMemo(
-    () => filterGlossary(GLOSSARY_ENTRIES, { query, category }),
-    [query, category],
+    () => filterGlossary(entries, { query, category }),
+    [entries, query, category],
   );
 
   // Deep link: on load and on hashchange, highlight the entry and clear a filter that hides it.
   const applyHash = useCallback(() => {
     const id = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    // Ids are the same in every language, so a locale switch does not re-run this and reset filters.
     if (id && GLOSSARY_ENTRIES.some((e) => e.id === id)) {
       setQuery('');
       setCategory('all');
@@ -65,22 +70,22 @@ export function GlossaryView() {
   const total = results.length;
   const summary =
     total === 0
-      ? `No terms match "${query.trim()}"`
-      : `${total} ${total === 1 ? 'term' : 'terms'}`;
+      ? t('glossary.noMatch', { query: query.trim() })
+      : tPlural(t, 'glossary.count', total);
 
   return (
     <>
       <PageHeader
-        eyebrow="Reference"
-        title="Glossary & Formulas"
-        lede="What each term means, why it matters, and how this app calculates it."
-        note="Simplified models for planning, not tax or investment advice."
+        eyebrow={t('glossary.eyebrow')}
+        title={t('glossary.title')}
+        lede={t('glossary.lede')}
+        note={t('glossary.note')}
       />
 
       <Section>
         <div className="flex flex-col gap-3">
           <label htmlFor={searchId} className="text-[14px] font-medium text-fg">
-            Search terms
+            {t('glossary.search')}
           </label>
           <div className="flex gap-2">
             <input
@@ -88,7 +93,7 @@ export function GlossaryView() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search, e.g. DSCR or cap rate"
+              placeholder={t('glossary.placeholder')}
               autoComplete="off"
               className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
@@ -98,13 +103,13 @@ export function GlossaryView() {
                 onClick={() => setQuery('')}
                 className="h-10 cursor-pointer rounded-lg border border-line bg-surface px-3 text-[14px] text-fg hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                Clear
+                {t('glossary.clear')}
               </button>
             ) : null}
           </div>
           <div
             role="group"
-            aria-label="Filter by category"
+            aria-label={t('glossary.filterByCategory')}
             className="flex flex-wrap gap-2"
           >
             <button
@@ -113,7 +118,7 @@ export function GlossaryView() {
               className={chip(category === 'all')}
               onClick={() => setCategory('all')}
             >
-              All
+              {t('glossary.all')}
             </button>
             {GLOSSARY_CATEGORIES.map((c) => (
               <button
@@ -123,7 +128,7 @@ export function GlossaryView() {
                 className={chip(category === c.id)}
                 onClick={() => setCategory(c.id)}
               >
-                {c.label}
+                {t(`glossary.cat.${c.id}` as MessageKey)}
               </button>
             ))}
           </div>
@@ -143,15 +148,13 @@ export function GlossaryView() {
             data-testid="glossary-empty"
             className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-[18px]"
           >
-            <p className="m-0 text-fg">
-              Try a different word, or an abbreviation such as NOI or LTV.
-            </p>
+            <p className="m-0 text-fg">{t('glossary.tryDifferent')}</p>
             <button
               type="button"
               onClick={clearSearch}
               className="cursor-pointer rounded-lg border border-line bg-surface px-3 py-1.5 text-[14px] text-fg hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              Clear search
+              {t('glossary.clearSearch')}
             </button>
           </div>
         </Section>
@@ -161,7 +164,10 @@ export function GlossaryView() {
           if (inCategory.length === 0) return null;
           return (
             <Section key={c.id} aria-labelledby={`glossary-cat-${c.id}`}>
-              <SectionHeader id={`glossary-cat-${c.id}`} title={c.label} />
+              <SectionHeader
+                id={`glossary-cat-${c.id}`}
+                title={t(`glossary.cat.${c.id}` as MessageKey)}
+              />
               <div className="flex flex-col gap-4">
                 {inCategory.map((e) => (
                   <GlossaryEntryCard

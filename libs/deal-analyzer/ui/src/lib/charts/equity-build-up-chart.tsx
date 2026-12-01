@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo } from 'react';
 import type { RentalProjection } from 'deal-analyzer-calculations';
 import {
@@ -23,6 +24,7 @@ export function EquityBuildUpChart({
 }: {
   projection: RentalProjection;
 }) {
+  const t = useT();
   const { years, equityNaReason } = projection;
   const data = useMemo(
     () =>
@@ -37,25 +39,25 @@ export function EquityBuildUpChart({
   const hasAppreciation = years.some((y) => (y.appreciation ?? 0) !== 0);
   const series = useMemo<SeriesDef<Key>[]>(
     () => [
-      { key: 'initialEquity', label: 'Initial equity', color: 1 },
-      { key: 'principalPaid', label: 'Principal paid', color: 3 },
+      { key: 'initialEquity', label: t('rchart.initialEquity'), color: 1 },
+      { key: 'principalPaid', label: t('rchart.principalPaid'), color: 3 },
       ...(hasAppreciation
         ? [
             {
               key: 'appreciation' as const,
-              label: 'Appreciation',
+              label: t('rchart.appreciation'),
               color: 4 as const,
             },
           ]
         : []),
     ],
-    [hasAppreciation],
+    [hasAppreciation, t],
   );
 
   if (equityNaReason) {
     return (
       <ChartNote
-        title="Equity build-up"
+        title={t('rchart.equityTitle')}
         message={equityNaReason}
         data-testid="chart-equity-na"
       />
@@ -63,14 +65,20 @@ export function EquityBuildUpChart({
   }
   return (
     <StackedBarChart
-      title="Equity build-up"
+      title={t('rchart.equityTitle')}
       data-testid="chart-equity"
       data={data}
       series={series}
       formatters={{ y: formatCompactCurrency, tooltipY: formatUsd }}
       tooltipExtras={(i) => [
-        { label: 'Home value', value: formatUsd(years[i]?.homeValue ?? 0) },
-        { label: 'Loan balance', value: formatUsd(years[i]?.loanBalance ?? 0) },
+        {
+          label: t('rchart.homeValue'),
+          value: formatUsd(years[i]?.homeValue ?? 0),
+        },
+        {
+          label: t('rchart.loanBalance'),
+          value: formatUsd(years[i]?.loanBalance ?? 0),
+        },
       ]}
     />
   );

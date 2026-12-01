@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from 'shared-i18n';
 import type { FieldError, LoanScenario } from 'shared-calculations';
 import { DateField } from './date-field';
 import { NumberField, type NumberFieldScrub } from './number-field';
@@ -62,11 +63,6 @@ export function DerivedRow({
   );
 }
 
-const TERM_UNITS = [
-  { value: 'years', label: 'Years' },
-  { value: 'months', label: 'Months' },
-] as const;
-
 /** Loan term with an explicit Years / Months unit toggle (spec 001 Edge Cases). */
 export function TermField({
   scenario,
@@ -76,22 +72,29 @@ export function TermField({
 }: Omit<LoanFieldsProps, 'derivedPrincipal' | 'scrub'> & {
   scrub?: NumberFieldScrub;
 }) {
+  const t = useT();
+  const termUnits = [
+    { value: 'years', label: t('common.years') },
+    { value: 'months', label: t('common.months') },
+  ] as const;
   const [termUnit, setTermUnit] = useState<'years' | 'months'>('years');
   const termValue =
     termUnit === 'years' ? scenario.termMonths / 12 : scenario.termMonths;
   return (
     <div className="flex flex-col gap-1.5" data-deal-field="termMonths">
       <div className="flex items-center justify-between">
-        <span className="text-label font-medium text-muted">Loan term</span>
+        <span className="text-label font-medium text-muted">
+          {t('loan.term')}
+        </span>
         <SegmentedToggle
-          label="Term unit"
+          label={t('loan.termUnit')}
           value={termUnit}
-          options={TERM_UNITS}
+          options={termUnits}
           onValueChange={setTermUnit}
         />
       </div>
       <NumberField
-        label="Loan term"
+        label={t('loan.term')}
         visuallyHiddenLabel
         min={1}
         value={termValue}
@@ -120,6 +123,7 @@ export function LoanFields({
   derivedPrincipal = false,
   scrub = false,
 }: LoanFieldsProps) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-[var(--space-grid)]">
       <div
@@ -133,23 +137,19 @@ export function LoanFields({
           data-testid={derivedPrincipal ? 'derived-principal' : undefined}
         >
           <NumberField
-            label="Loan amount"
+            label={t('loan.amount')}
             variant="currency"
             min={0}
             value={scenario.principal}
             onValueChange={(value) => onChange({ principal: value ?? 0 })}
-            description={
-              derivedPrincipal
-                ? 'Calculated from price and down payment. Type to override.'
-                : undefined
-            }
+            description={derivedPrincipal ? t('loan.derivedHint') : undefined}
             error={errorFor(errors, 'principal')}
             scrub={scrub ? { field: 'principal' } : undefined}
           />
         </div>
         <div data-deal-field="annualInterestRatePct">
           <NumberField
-            label="Annual interest rate"
+            label={t('loan.rate')}
             suffix="%"
             min={0}
             step={0.01}
@@ -169,10 +169,10 @@ export function LoanFields({
         />
         <div data-deal-field="startDate">
           <DateField
-            label="First payment date"
+            label={t('loan.firstPaymentDate')}
             value={scenario.startDate}
             onValueChange={(value) => value && onChange({ startDate: value })}
-            description="Payment dates roll to each month's own end for short months."
+            description={t('loan.dateRollNote')}
           />
         </div>
       </div>

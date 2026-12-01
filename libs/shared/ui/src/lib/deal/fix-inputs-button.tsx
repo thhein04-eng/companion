@@ -1,9 +1,10 @@
 'use client';
 
 import type { FieldError } from 'shared-calculations';
+import { useT, useTx } from 'shared-i18n';
 import { Button } from '../ds/button';
 import { useDealSheet } from './deal-sheet-context';
-import { dealErrors, errorLabel } from './deal-errors';
+import { dealErrors, errorLabelKey } from './deal-errors';
 
 /**
  * Names what is wrong and opens the Edit deal sheet at it (spec 010 FR-024). Replaces every
@@ -19,6 +20,8 @@ export function FixInputsButton({
   message: string;
   'data-testid'?: string;
 }) {
+  const t = useT();
+  const tx = useTx();
   const sheet = useDealSheet();
   const fixable = dealErrors(errors);
   const first = fixable[0];
@@ -32,11 +35,11 @@ export function FixInputsButton({
           data-testid={testId}
           className="m-0 text-[14px] font-medium text-bad"
         >
-          {message}
+          {tx(message)}
         </p>
         {first ? (
           <p className="m-0 text-small text-fg">
-            {errorLabel(first.field)}: {first.message}
+            {t(errorLabelKey(first.field))}: {tx(first.message)}
           </p>
         ) : null}
       </div>
@@ -50,7 +53,7 @@ export function FixInputsButton({
             })
           }
         >
-          Fix inputs
+          {t('deal.fixInputs')}
         </Button>
       ) : null}
     </div>
@@ -64,21 +67,30 @@ export function FixInputsButton({
 export function InputsMessage({
   errors,
   message,
+  fix,
   'data-testid': testId,
 }: {
   errors: FieldError[];
   message: string | null;
+  /**
+   * The message asks the user to fix inputs (shows the "Fix inputs" button when some are fixable).
+   * Defaults to whether the English message starts with "Fix", which is how the calculation
+   * libs word those reasons.
+   */
+  fix?: boolean;
   'data-testid'?: string;
 }) {
+  const tx = useTx();
   if (!message) return null;
-  if (dealErrors(errors).length > 0 && message.startsWith('Fix')) {
+  const isFix = fix ?? message.startsWith('Fix');
+  if (dealErrors(errors).length > 0 && isFix) {
     return (
       <FixInputsButton errors={errors} message={message} data-testid={testId} />
     );
   }
   return (
     <p data-testid={testId} className="m-0 text-[14px] text-muted">
-      {message}
+      {tx(message)}
     </p>
   );
 }

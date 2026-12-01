@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import { useMemo, useState } from 'react';
 import { computeSchedule, validateScenario } from 'shared-calculations';
 import {
@@ -28,14 +29,6 @@ import { SensitivityGrid } from './sensitivity-grid';
 import { dollars0, minus, targetText } from './sensitivity-format';
 import { useSensitivityEditor } from './use-sensitivity-editor';
 
-const MEASURES = [
-  { value: 'cashFlow', label: 'Monthly cash flow' },
-  { value: 'cashOnCash', label: 'Cash-on-Cash' },
-] as const;
-const VARY = [
-  { value: 'price', label: 'Price' },
-  { value: 'rent', label: 'Rent' },
-] as const;
 const RATE_STEPS = [
   { value: '0.25', label: '0.25%' },
   { value: '0.5', label: '0.5%' },
@@ -54,6 +47,15 @@ const COLUMN_STEPS = [
  * are page state; the target is saved on the scenario (`useSensitivityEditor`).
  */
 export function SensitivityView() {
+  const t = useT();
+  const MEASURES = [
+    { value: 'cashFlow', label: t('sens.measureCashFlow') },
+    { value: 'cashOnCash', label: t('sens.measureCoc') },
+  ] as const;
+  const VARY = [
+    { value: 'price', label: t('sens.varPrice') },
+    { value: 'rent', label: t('sens.varRent') },
+  ] as const;
   const { activeScenario } = useScenarios();
   const [measure, setMeasure] = useState<SensitivityMeasure>('cashFlow');
   const [variable, setVariable] = useState<'price' | 'rent'>('price');
@@ -70,7 +72,7 @@ export function SensitivityView() {
     [target],
   );
 
-  const { validation, schedule, rentalErrors, analysis, naMessage } =
+  const { validation, schedule, rentalErrors, analysis, naMessage, naFix } =
     useMemo(() => {
       const validation = validateScenario(activeScenario);
       const schedule = validation.valid
@@ -81,24 +83,33 @@ export function SensitivityView() {
 
       // The first reason that applies (contracts/ui.md).
       let naMessage: string | null = null;
-      if (!validation.valid || !schedule)
-        naMessage = 'Fix the loan inputs to see the sensitivity.';
-      else if (rentalErrors.length > 0)
-        naMessage = 'Fix the rental inputs to see the sensitivity.';
-      else if (!rental) naMessage = 'Add rent to see the sensitivity.';
+      let naFix = false;
+      if (!validation.valid || !schedule) {
+        naMessage = t('sens.fixLoan');
+        naFix = true;
+      } else if (rentalErrors.length > 0) {
+        naMessage = t('sens.fixRental');
+        naFix = true;
+      } else if (!rental) naMessage = t('sens.addRent');
       else if (!(
         activeScenario.homePrice != null && activeScenario.homePrice > 0
       ))
-        naMessage = 'Add a home price to see the sensitivity.';
-      else if (!activeScenario.downPayment)
-        naMessage = 'Add a down payment to see the sensitivity.';
+        naMessage = t('sens.addPrice');
+      else if (!activeScenario.downPayment) naMessage = t('sens.addDown');
 
       const analysis =
         naMessage == null && validation.valid && schedule
           ? analyzeDeal(validation.scenario, schedule)
           : null;
-      return { validation, schedule, rentalErrors, analysis, naMessage };
-    }, [activeScenario]);
+      return {
+        validation,
+        schedule,
+        rentalErrors,
+        analysis,
+        naMessage,
+        naFix,
+      };
+    }, [activeScenario, t]);
 
   // The offer and the grid are memoized on the scenario and their controls, so typing elsewhere
   // doesn't redo them (research R4; the timing tests keep each well under 100 ms).
@@ -155,10 +166,10 @@ export function SensitivityView() {
       <DealStrip
         profile={SENSITIVITY_PROFILE}
         headline={{
-          label: 'Cash flow',
+          label: t('sens.cashFlow'),
           value: analysis?.cashFlow.monthly ?? null,
           naReason: naMessage,
-          format: (n) => `${currency.format(n)}/mo`,
+          format: (n) => t('sens.perMonth', { amount: currency.format(n) }),
           betterWhen: 'higher',
         }}
         errors={errors}
@@ -166,9 +177,9 @@ export function SensitivityView() {
         sheet={{ totalCashInvested: analysis?.totalCashInvested ?? null }}
       />
       <PageHeader
-        eyebrow="Analysis"
-        title="Sensitivity & Max Offer"
-        lede="Stress-test a deal against rate, price and rent, and find the highest offer that still meets your target."
+        eyebrow={t('da.analysisEyebrow')}
+        title={t('sens.title')}
+        lede={t('sens.lede')}
       />
 
       {naMessage != null ? (
@@ -176,18 +187,19 @@ export function SensitivityView() {
           data-testid="sensitivity-na"
           errors={errors}
           message={naMessage}
+          fix={naFix}
         />
       ) : null}
 
       {grid ? (
         <Section>
           <SectionHeader
-            title="Sensitivity grid"
-            lede="How the deal moves as the interest rate and the price or rent change. The ringed cell is your deal as entered."
+            title={t('sens.gridTitle')}
+            lede={t('sens.gridLede')}
           />
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <SegmentedControl
-              label="Measure"
+              label={t('sens.measure')}
               showLabel
               value={measure}
               options={MEASURES}
@@ -195,7 +207,7 @@ export function SensitivityView() {
               data-testid="sensitivity-measure"
             />
             <SegmentedControl
-              label="Vary"
+              label={t('sens.vary')}
               showLabel
               value={variable}
               options={VARY}
@@ -203,7 +215,7 @@ export function SensitivityView() {
               data-testid="sensitivity-vary"
             />
             <SegmentedControl
-              label="Rate step"
+              label={t('sens.rateStep')}
               showLabel
               value={rateStep}
               options={RATE_STEPS}
@@ -211,7 +223,7 @@ export function SensitivityView() {
               data-testid="sensitivity-rate-step"
             />
             <SegmentedControl
-              label="Column step"
+              label={t('sens.columnStep')}
               showLabel
               value={columnStep}
               options={COLUMN_STEPS}
@@ -229,20 +241,21 @@ export function SensitivityView() {
             className="m-0 text-small text-muted"
           >
             {markTarget
-              ? `▼ below your ${targetText(markTarget)} target · `
+              ? t('sens.belowTarget', { target: targetText(markTarget, t) })
               : ''}
-            −&nbsp;negative · ring&nbsp;=&nbsp;current&nbsp;deal
+            {t('sens.legend')}
           </p>
           {grid.maoColumn ? (
             <p
               data-testid="sensitivity-mao-line"
               className="m-0 text-small text-fg"
             >
-              Max offer {dollars0.format(grid.maoColumn.price)} is{' '}
-              {minus(
-                `${grid.maoColumn.pct > 0 ? '+' : ''}${percent1.format(grid.maoColumn.pct / 100)}`,
-              )}{' '}
-              from your price.
+              {t('sens.maoLine', {
+                price: dollars0.format(grid.maoColumn.price),
+                pct: minus(
+                  `${grid.maoColumn.pct > 0 ? '+' : ''}${percent1.format(grid.maoColumn.pct / 100)}`,
+                ),
+              })}
             </p>
           ) : null}
         </Section>
@@ -250,10 +263,7 @@ export function SensitivityView() {
 
       {grid && offer ? (
         <Section>
-          <SectionHeader
-            title="Max allowable offer"
-            lede="Set the return you need and see the highest price you can offer."
-          />
+          <SectionHeader title={t('sens.maoTitle')} lede={t('sens.maoLede')} />
           <MaxOfferCard
             homePrice={homePrice}
             target={target}

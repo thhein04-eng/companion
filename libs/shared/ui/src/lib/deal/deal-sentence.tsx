@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
+import { interpolateNodes, tPlural, useT } from 'shared-i18n';
 import {
-  DEAL_FIELD_LABELS,
   formatDealField,
   hasOwnerUnit,
   normalizeUnits,
@@ -12,6 +12,7 @@ import {
 } from 'shared-calculations';
 import { useDealEdits, useScenarios } from 'shared-data-access';
 import { isPrincipalDerived } from '../loan-input-form';
+import { useDealLabels } from './deal-labels';
 
 const tokenClass =
   'num cursor-pointer rounded-xs border-b-[1.5px] border-dashed border-accent bg-transparent px-px font-semibold text-accent';
@@ -32,7 +33,8 @@ function Token({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const label = DEAL_FIELD_LABELS[field];
+  const { fieldLabel } = useDealLabels();
+  const label = fieldLabel(field);
   if (editing) {
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') {
@@ -84,6 +86,7 @@ function Token({
  * are plain text.
  */
 export function DealSentence() {
+  const t = useT();
   const { activeScenario: s } = useScenarios();
   const { editDeal } = useDealEdits();
   const dp = s.downPayment as DownPayment | null;
@@ -96,101 +99,117 @@ export function DealSentence() {
     return v == null ? null : formatDealField(k, v);
   };
 
+  const termToken = (
+    <Token
+      field="termMonths"
+      display={
+        s.termMonths % 12 === 0
+          ? t('sentence.termYears', { n: s.termMonths / 12 })
+          : t('sentence.termMonths', { n: s.termMonths })
+      }
+      placeholder={t('sentence.addTerm')}
+      initial={s.termMonths % 12 === 0 ? s.termMonths / 12 : s.termMonths}
+      commit={(n) =>
+        editDeal(
+          'termMonths',
+          s.termMonths % 12 === 0 ? Math.round(n * 12) : Math.round(n),
+          'sentence',
+        )
+      }
+    />
+  );
+
+  const rentPart =
+    rollUnits >= 2 || ownerUnit
+      ? interpolateNodes(t('sentence.rentMulti'), {
+          rent: (
+            <span className="num font-semibold text-fg">
+              {fmt('rental.grossMonthlyRent')}
+            </span>
+          ),
+          units: tPlural(t, 'unit.unitsCount', rollUnits),
+        })
+      : interpolateNodes(
+          t(rent == null ? 'sentence.rentNone' : 'sentence.rentSingle'),
+          {
+            rent: (
+              <Token
+                field="rental.grossMonthlyRent"
+                display={
+                  rent == null
+                    ? null
+                    : formatDealField('rental.grossMonthlyRent', rent)
+                }
+                placeholder={t('sentence.addRent')}
+                initial={rent}
+                commit={(n) =>
+                  editDeal('rental.grossMonthlyRent', n, 'sentence')
+                }
+              />
+            ),
+          },
+        );
+
   return (
     <p
       data-testid="deal-sentence"
       className="m-0 max-w-none rounded-lg bg-bg p-4 text-[16px] leading-[2.1] text-fg"
     >
-      Buying a{' '}
-      <Token
-        field="homePrice"
-        display={fmt('homePrice')}
-        placeholder="add price"
-        initial={s.homePrice}
-        commit={(n) => editDeal('homePrice', n, 'sentence')}
-      />{' '}
-      home with{' '}
-      <Token
-        field="downPayment"
-        display={fmt('downPayment')}
-        placeholder="add down payment"
-        initial={dp == null ? null : 'percent' in dp ? dp.percent : dp.amount}
-        commit={(n) =>
-          editDeal(
-            'downPayment',
-            dp != null && 'amount' in dp ? { amount: n } : { percent: n },
-            'sentence',
-          )
-        }
-      />{' '}
-      down, so borrowing{' '}
-      {derived ? (
-        <b
-          className="num font-semibold"
-          aria-description="Calculated from home price and down payment"
-        >
-          {formatDealField('principal', s.principal)}
-        </b>
-      ) : (
-        <Token
-          field="principal"
-          display={fmt('principal')}
-          placeholder="add loan amount"
-          initial={s.principal}
-          commit={(n) => editDeal('principal', n, 'sentence')}
-        />
-      )}{' '}
-      at{' '}
-      <Token
-        field="annualInterestRatePct"
-        display={fmt('annualInterestRatePct')}
-        placeholder="add rate"
-        initial={s.annualInterestRatePct}
-        commit={(n) => editDeal('annualInterestRatePct', n, 'sentence')}
-      />{' '}
-      for{' '}
-      <Token
-        field="termMonths"
-        display={
-          s.termMonths % 12 === 0
-            ? `${s.termMonths / 12} years`
-            : `${s.termMonths} months`
-        }
-        placeholder="add term"
-        initial={s.termMonths % 12 === 0 ? s.termMonths / 12 : s.termMonths}
-        commit={(n) =>
-          editDeal(
-            'termMonths',
-            s.termMonths % 12 === 0 ? Math.round(n * 12) : Math.round(n),
-            'sentence',
-          )
-        }
-      />
-      , renting it for{' '}
-      {rollUnits >= 2 || ownerUnit ? (
-        // A rent roll is edited in its own section of the sheet (spec 012 FR-005).
-        <>
-          <span className="num font-semibold text-fg">
-            {fmt('rental.grossMonthlyRent')}
-          </span>
-          /mo across {rollUnits} {rollUnits === 1 ? 'unit' : 'units'}.
-        </>
-      ) : (
-        <>
+      {interpolateNodes(t('sentence.template'), {
+        price: (
           <Token
-            field="rental.grossMonthlyRent"
-            display={
-              rent == null
-                ? null
-                : formatDealField('rental.grossMonthlyRent', rent)
-            }
-            placeholder="add rent"
-            initial={rent}
-            commit={(n) => editDeal('rental.grossMonthlyRent', n, 'sentence')}
+            field="homePrice"
+            display={fmt('homePrice')}
+            placeholder={t('sentence.addPrice')}
+            initial={s.homePrice}
+            commit={(n) => editDeal('homePrice', n, 'sentence')}
           />
-          {rent == null ? '.' : '/mo.'}
-        </>
-      )}
+        ),
+        down: (
+          <Token
+            field="downPayment"
+            display={fmt('downPayment')}
+            placeholder={t('sentence.addDown')}
+            initial={
+              dp == null ? null : 'percent' in dp ? dp.percent : dp.amount
+            }
+            commit={(n) =>
+              editDeal(
+                'downPayment',
+                dp != null && 'amount' in dp ? { amount: n } : { percent: n },
+                'sentence',
+              )
+            }
+          />
+        ),
+        loan: derived ? (
+          <b
+            className="num font-semibold"
+            aria-description={t('sentence.derivedHint')}
+          >
+            {formatDealField('principal', s.principal)}
+          </b>
+        ) : (
+          <Token
+            field="principal"
+            display={fmt('principal')}
+            placeholder={t('sentence.addLoan')}
+            initial={s.principal}
+            commit={(n) => editDeal('principal', n, 'sentence')}
+          />
+        ),
+        rate: (
+          <Token
+            field="annualInterestRatePct"
+            display={fmt('annualInterestRatePct')}
+            placeholder={t('sentence.addRate')}
+            initial={s.annualInterestRatePct}
+            commit={(n) => editDeal('annualInterestRatePct', n, 'sentence')}
+          />
+        ),
+        term: termToken,
+        rent: rentPart,
+      })}
     </p>
   );
 }

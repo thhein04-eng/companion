@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, useTx, type MessageKey } from 'shared-i18n';
 import { Button } from '@ui-sdk/react/button';
 import { resolveWealthAssumptions } from 'deal-analyzer-calculations';
 import type {
@@ -21,9 +22,9 @@ export interface WealthAssumptionsPanelProps {
 }
 
 const HORIZON_PRESETS = [
-  { value: '5', label: '5 yrs' },
-  { value: '10', label: '10 yrs' },
-] as const;
+  { value: '5', label: 'wealth.preset5' },
+  { value: '10', label: 'wealth.preset10' },
+] as const satisfies readonly { value: string; label: MessageKey }[];
 
 /**
  * Projection horizon, growth, equity and tax drivers (spec 008 FR-002/003/013/014).
@@ -37,8 +38,12 @@ export function WealthAssumptionsPanel({
   onGrowthChange,
   onTypicalRates,
 }: WealthAssumptionsPanelProps) {
-  const errorFor = (field: string) =>
-    errors.find((e) => e.field === `rental.${field}`)?.message;
+  const t = useT();
+  const tx = useTx();
+  const errorFor = (field: string) => {
+    const message = errors.find((e) => e.field === `rental.${field}`)?.message;
+    return message ? tx(message) : undefined;
+  };
   // Show what is typed (even invalid) so the inline error stays next to it.
   const resolved = resolveWealthAssumptions(rental);
   const horizon = resolved.horizonYears;
@@ -57,18 +62,21 @@ export function WealthAssumptionsPanel({
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-[18px]"
     >
       <div className="flex flex-col gap-2">
-        <h3 className="eyebrow m-0">Horizon</h3>
+        <h3 className="eyebrow m-0">{t('wealth.horizon')}</h3>
         <div className="flex flex-wrap items-end gap-4">
           <SegmentedOptions
-            label="Projection horizon"
+            label={t('wealth.projectionHorizon')}
             value={preset}
-            options={HORIZON_PRESETS}
+            options={HORIZON_PRESETS.map((p) => ({
+              value: p.value,
+              label: t(p.label),
+            }))}
             onValueChange={(v) => onWealthChange({ horizonYears: Number(v) })}
             data-testid="wealth-horizon-presets"
           />
           <div className="w-40">
             <NumberField
-              label="Horizon (years)"
+              label={t('wealth.horizonYears')}
               step={1}
               value={horizon}
               onValueChange={wealthNumber('horizonYears')}
@@ -80,39 +88,39 @@ export function WealthAssumptionsPanel({
 
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="eyebrow m-0">Growth</h3>
+          <h3 className="eyebrow m-0">{t('wealth.growth')}</h3>
           <Button
             data-testid="wealth-typical-rates"
             onClick={onTypicalRates}
             className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            Use typical rates (3% / 2.5% / 2.5%)
+            {t('wealth.typicalRates')}
           </Button>
         </div>
         <div className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2">
           <NumberField
-            label="Appreciation"
+            label={t('wealth.appreciation')}
             suffix="%"
             step={0.1}
-            description="per year"
+            description={t('wealth.perYear')}
             value={rental.appreciationPct ?? 0}
             onValueChange={growth('appreciationPct')}
             error={errorFor('appreciationPct')}
           />
           <NumberField
-            label="Rent growth"
+            label={t('wealth.rentGrowth')}
             suffix="%"
             step={0.1}
-            description="per year"
+            description={t('wealth.perYear')}
             value={rental.rentGrowthPct ?? 0}
             onValueChange={growth('rentGrowthPct')}
             error={errorFor('rentGrowthPct')}
           />
           <NumberField
-            label="Expense growth"
+            label={t('wealth.expenseGrowth')}
             suffix="%"
             step={0.1}
-            description="per year"
+            description={t('wealth.perYear')}
             value={rental.expenseGrowthPct ?? 0}
             onValueChange={growth('expenseGrowthPct')}
             error={errorFor('expenseGrowthPct')}
@@ -121,12 +129,12 @@ export function WealthAssumptionsPanel({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <h3 className="eyebrow m-0">Equity</h3>
+        <h3 className="eyebrow m-0">{t('wealth.equity')}</h3>
         <div className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2">
           <NumberField
-            label="Forced appreciation"
+            label={t('wealth.forcedAppreciation')}
             variant="currency"
-            description="Value added at purchase, e.g. after-repair value − price"
+            description={t('wealth.forcedHint')}
             value={resolved.forcedAppreciation}
             onValueChange={wealthNumber('forcedAppreciation')}
             error={errorFor('wealth.forcedAppreciation')}
@@ -135,19 +143,19 @@ export function WealthAssumptionsPanel({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <h3 className="eyebrow m-0">Tax</h3>
+        <h3 className="eyebrow m-0">{t('wealth.tax')}</h3>
         <div className="grid grid-cols-1 gap-[var(--space-grid)] sm:grid-cols-2">
           <NumberField
-            label="Land value share"
+            label={t('wealth.landShare')}
             suffix="%"
             step={0.1}
-            description="Land doesn't depreciate"
+            description={t('wealth.landHint')}
             value={resolved.landValuePct}
             onValueChange={wealthNumber('landValuePct')}
             error={errorFor('wealth.landValuePct')}
           />
           <NumberField
-            label="Marginal tax rate"
+            label={t('wealth.marginalTax')}
             suffix="%"
             step={0.1}
             value={resolved.marginalTaxRatePct}

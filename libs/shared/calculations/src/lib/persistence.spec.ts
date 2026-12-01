@@ -206,4 +206,15 @@ describe('refinance inputs in a stored session (spec 014 FR-014)', () => {
     );
     expect(deserializeScenarios(raw)?.scenarios[0].refinance).toBeNull();
   });
+
+  it('stores no language-specific text, so a saved deal loads the same in any language (spec 016)', () => {
+    const raw = serializeScenarios([scenario({ rental })], 'scenario-1');
+    expect(raw).not.toMatch(/[\u1000-\u109f]/);
+    expect(raw).not.toContain('companion.locale');
+    const again = serializeScenarios(
+      deserializeScenarios(raw)?.scenarios ?? [],
+      'scenario-1',
+    );
+    expect(again).toBe(raw);
+  });
 });

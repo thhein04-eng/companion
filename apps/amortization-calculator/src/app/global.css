@@ -5,3 +5,40 @@
 @source '../../../../libs/amortization/ui/src';
 @source '../../../../libs/deal-analyzer/ui/src';
 @source '../../../../libs/shared/charts/src';
+
+/* Spec 016: Burmese. Noto Sans Myanmar goes first so Myanmar script never falls back to a random
+   system font; Latin text and digits keep their own glyphs through the fallbacks. Burmese stacks
+   diacritics vertically, so it needs more line height, and it has no spaces between words, so
+   long runs must be allowed to wrap instead of overflowing. */
+html[lang='my'] {
+  --font-display:
+    var(--font-myanmar), var(--font-space-grotesk), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-body:
+    var(--font-myanmar), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-myanmar), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[lang='my'] body {
+  font-family:
+    var(--font-myanmar), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+/* Figures must not split mid-number ("$360,0" / "00.00"); `anywhere` also shrinks table columns. */
+html[lang='my'] :is(.num, .tabular-nums) {
+  overflow-wrap: normal;
+}
+
+html[lang='my'] h1,
+html[lang='my'] h2,
+html[lang='my'] h3,
+html[lang='my'] h4 {
+  font-family:
+    var(--font-myanmar), var(--font-space-grotesk), ui-sans-serif, system-ui,
+    sans-serif;
+  line-height: 1.5;
+  letter-spacing: 0;
+}

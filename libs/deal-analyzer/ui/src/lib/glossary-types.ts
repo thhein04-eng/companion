@@ -42,6 +42,21 @@ export interface GlossaryEntry {
   example?: { inputs: string; result: string };
 }
 
+/**
+ * A translation of one entry (spec 016 US4). Anything left out falls back to the English entry;
+ * formulas are language-neutral and stay English unless an overlay supplies `formula`.
+ */
+export interface GlossaryOverlay {
+  name?: string;
+  /** Extra Burmese search words. */
+  aliases?: string[];
+  definition?: string;
+  purpose?: string;
+  formula?: string[];
+  notes?: string[];
+  example?: { inputs: string; result: string };
+}
+
 export const GLOSSARY_CATEGORIES: GlossaryCategory[] = [
   { id: 'loan', label: 'Loan', order: 1 },
   { id: 'rental', label: 'Rental income & expenses', order: 2 },

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type PointerEvent } from 'react';
+import { useT } from 'shared-i18n';
 import { ChartFrame } from './chart-frame';
 import { ChartDataTable } from './chart-data-table';
 import { ChartTooltip } from './chart-tooltip';
@@ -152,6 +153,7 @@ function LinePlot<K extends string>({
   ftx,
   fty,
 }: LinePlotProps<K>) {
+  const t = useT();
   const margin = {
     // Room for marker labels above the plot.
     top: markers.length > 0 ? 22 : 8,
@@ -293,7 +295,7 @@ function LinePlot<K extends string>({
     <>
       <div
         role="group"
-        aria-roledescription="chart"
+        aria-roledescription={t('chart.roleDescription')}
         aria-label={title}
         tabIndex={0}
         onKeyDown={onKeyDown}

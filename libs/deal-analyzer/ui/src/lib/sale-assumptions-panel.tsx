@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from 'shared-i18n';
 import type { ResolvedSaleAssumptions } from 'deal-analyzer-calculations';
 import type {
   FieldError,
@@ -10,7 +11,8 @@ import { NumberField } from 'shared-ui';
 import { SegmentedOptions } from './segmented-options';
 import type { GrowthPatch } from './use-wealth-editor';
 
-export const TAX_DISCLAIMER = 'Illustrative planning estimate — not tax advice.';
+export const TAX_DISCLAIMER =
+  'Illustrative planning estimate — not tax advice.';
 
 export interface SaleAssumptionsPanelProps {
   assumptions: ResolvedSaleAssumptions;
@@ -26,15 +28,6 @@ export interface SaleAssumptionsPanelProps {
   onTaxChange: (patch: Partial<SaleTaxAssumptions>) => void;
   onLandShareChange: (pct: number) => void;
 }
-
-const UNITS = [
-  { value: 'years', label: 'Years' },
-  { value: 'months', label: 'Months' },
-];
-const TAX_OPTIONS = [
-  { value: 'off', label: 'Off' },
-  { value: 'on', label: 'On' },
-];
 
 function Group({
   title,
@@ -72,10 +65,19 @@ export function SaleAssumptionsPanel({
   onTaxChange,
   onLandShareChange,
 }: SaleAssumptionsPanelProps) {
+  const t = useT();
+  const UNITS = [
+    { value: 'years', label: t('common.years') },
+    { value: 'months', label: t('common.months') },
+  ];
+  const TAX_OPTIONS = [
+    { value: 'off', label: t('sale.off') },
+    { value: 'on', label: t('sale.on') },
+  ];
   const errorFor = (field: string) =>
     errors.find((e) => e.field === field)?.message;
   const years = a.exitUnit === 'years';
-  const shared = rental ? ' Shared with Hold & Exit.' : '';
+  const shared = rental ? t('sale.sharedHold') : '';
   const growth = (field: keyof GrowthPatch) => (value: number | null) =>
     onGrowthChange({ [field]: value ?? 0 });
 
@@ -84,10 +86,10 @@ export function SaleAssumptionsPanel({
       data-testid="sale-assumptions"
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-[18px]"
     >
-      <Group title="Exit timing">
+      <Group title={t('sale.exitTiming')}>
         <div className="flex flex-wrap items-end gap-[var(--space-grid)]">
           <SegmentedOptions
-            label="Exit unit"
+            label={t('sale.exitUnit')}
             data-testid="sale-exit-unit"
             value={a.exitUnit}
             options={UNITS}
@@ -95,8 +97,8 @@ export function SaleAssumptionsPanel({
           />
           <div className="w-44" data-testid="sale-exit">
             <NumberField
-              label="Sell after"
-              suffix={years ? 'years' : 'months'}
+              label={t('sale.sellAfter')}
+              suffix={years ? t('sale.unitYears') : t('sale.unitMonths')}
               step={1}
               value={years ? toYears(a.exitMonth) : a.exitMonth}
               onValueChange={(v) => {
@@ -112,33 +114,33 @@ export function SaleAssumptionsPanel({
             data-testid="sale-exit-clamped"
             className="m-0 text-small text-muted"
           >
-            Sale moved to month {a.exitMonth}, the end of the loan term.
+            {t('sale.clamped', { month: a.exitMonth })}
           </p>
         ) : null}
       </Group>
 
-      <Group title="Sale">
+      <Group title={t('sale.groupSale')}>
         <div data-input-grid="" className={gridClass}>
           <NumberField
-            label="Appreciation"
+            label={t('sale.appreciation')}
             suffix="%"
             step={0.1}
             value={a.appreciationPct}
             onValueChange={(v) => onAppreciationChange(v ?? 0)}
-            description={`per year.${shared}`}
+            description={t('sale.perYear', { shared })}
             error={errorFor(
               rental ? 'rental.appreciationPct' : 'sale.appreciationPct',
             )}
           />
           <NumberField
-            label="Selling costs"
+            label={t('sale.sellingCosts')}
             suffix="%"
             step={0.5}
             value={a.sellingCostsPct}
             onValueChange={(v) => {
               if (v != null) onSellingCostsChange(v);
             }}
-            description={`Agent commissions, closing/transfer costs and make-ready prep.${shared}`}
+            description={t('sale.sellingHint', { shared })}
             error={errorFor(
               rental ? 'rental.exit.sellingCostsPct' : 'sale.sellingCostsPct',
             )}
@@ -147,22 +149,22 @@ export function SaleAssumptionsPanel({
       </Group>
 
       {rental ? (
-        <Group title="Growth">
+        <Group title={t('sale.growth')}>
           <div data-input-grid="" className={gridClass}>
             <NumberField
-              label="Rent growth"
+              label={t('wealth.rentGrowth')}
               suffix="%"
               step={0.1}
-              description="per year"
+              description={t('wealth.perYear')}
               value={rental.rentGrowthPct ?? 0}
               onValueChange={growth('rentGrowthPct')}
               error={errorFor('rental.rentGrowthPct')}
             />
             <NumberField
-              label="Expense growth"
+              label={t('wealth.expenseGrowth')}
               suffix="%"
               step={0.1}
-              description="per year"
+              description={t('wealth.perYear')}
               value={rental.expenseGrowthPct ?? 0}
               onValueChange={growth('expenseGrowthPct')}
               error={errorFor('rental.expenseGrowthPct')}
@@ -172,9 +174,9 @@ export function SaleAssumptionsPanel({
       ) : null}
 
       {/* US3 (T029): the tax-estimate toggle and its inputs. */}
-      <Group title="Tax">
+      <Group title={t('sale.tax')}>
         <SegmentedOptions
-          label="Estimate taxes on sale"
+          label={t('sale.estimateTaxes')}
           data-testid="sale-tax-toggle"
           value={a.tax.enabled ? 'on' : 'off'}
           options={TAX_OPTIONS}
@@ -182,10 +184,10 @@ export function SaleAssumptionsPanel({
         />
         {a.tax.enabled ? (
           <>
-            <p className="m-0 text-small text-muted">{TAX_DISCLAIMER}</p>
+            <p className="m-0 text-small text-muted">{t('sale.disclaimer')}</p>
             <div data-input-grid="" className={gridClass}>
               <NumberField
-                label="Capital gains rate"
+                label={t('sale.capGains')}
                 suffix="%"
                 step={1}
                 value={a.tax.capitalGainsRatePct}
@@ -197,7 +199,7 @@ export function SaleAssumptionsPanel({
               {rental ? (
                 <>
                   <NumberField
-                    label="Depreciation recapture rate"
+                    label={t('sale.recapture')}
                     suffix="%"
                     step={1}
                     value={a.tax.recaptureRatePct}
@@ -207,14 +209,14 @@ export function SaleAssumptionsPanel({
                     error={errorFor('sale.tax.recaptureRatePct')}
                   />
                   <NumberField
-                    label="Land value share"
+                    label={t('sale.landShare')}
                     suffix="%"
                     step={1}
                     value={a.tax.landValuePct}
                     onValueChange={(v) => {
                       if (v != null) onLandShareChange(v);
                     }}
-                    description="Land doesn't depreciate. Shared with Wealth Projection and Hold & Exit."
+                    description={t('sale.landHint')}
                     error={errorFor('rental.wealth.landValuePct')}
                   />
                 </>

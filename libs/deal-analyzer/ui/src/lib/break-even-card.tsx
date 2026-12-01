@@ -1,4 +1,5 @@
 import type { SaleResult } from 'deal-analyzer-calculations';
+import { useT } from 'shared-i18n';
 import { currency, Kpi, percent1 } from 'shared-ui';
 
 /**
@@ -6,6 +7,7 @@ import { currency, Kpi, percent1 } from 'shared-ui';
  * contracts § BreakEvenCard). Wording avoids "above"/"below" (spec 010 setup-mode copy rule).
  */
 export function BreakEvenCard({ result }: { result: SaleResult }) {
+  const t = useT();
   const be = result.breakEven;
   const cushion = be.cushion;
   return (
@@ -15,17 +17,13 @@ export function BreakEvenCard({ result }: { result: SaleResult }) {
     >
       <Kpi
         data-testid="sale-break-even-price"
-        label="Break-even sale price"
+        label={t('da.breakEvenPrice')}
         value={be.anyPrice ? '$0' : currency.format(be.salePrice)}
-        hint={
-          be.anyPrice
-            ? 'Profitable at any sale price'
-            : 'Lowest price for $0 net profit'
-        }
+        hint={be.anyPrice ? t('da.breakEvenAny') : t('da.breakEvenLowest')}
       />
       <Kpi
         data-testid="sale-cushion"
-        label="Price cushion"
+        label={t('da.cushion')}
         value={
           cushion < 0
             ? `−${currency.format(-cushion)}`
@@ -33,16 +31,16 @@ export function BreakEvenCard({ result }: { result: SaleResult }) {
         }
         hint={
           cushion < 0
-            ? `${currency.format(-cushion)} short of break-even`
-            : `${currency.format(cushion)} over break-even`
+            ? t('da.shortOf', { amount: currency.format(-cushion) })
+            : t('da.overBreakEven', { amount: currency.format(cushion) })
         }
         tone={cushion < 0 ? 'bad' : 'good'}
       />
       <Kpi
         data-testid="sale-break-even-pct"
-        label="Break-even vs. purchase"
+        label={t('da.breakEvenPct')}
         value={`${percent1.format(be.pctOfPurchase)}`}
-        hint="of purchase price"
+        hint={t('da.ofPurchase')}
       />
     </div>
   );

@@ -1,5 +1,7 @@
 'use client';
 
+import { useT, useTx } from 'shared-i18n';
+
 import {
   Field,
   FieldDescription,
@@ -84,6 +86,8 @@ export function NumberField({
   visuallyHiddenLabel,
   scrub,
 }: NumberFieldProps) {
+  const t = useT();
+  const tx = useTx();
   const edits = useDealEditsOptional();
   const scrubStep = scrub
     ? (scrub.step ??
@@ -158,7 +162,7 @@ export function NumberField({
           <NumberInputScrubArea
             pixelsPerStep={8}
             data-scrub-area=""
-            title="Drag or use arrow keys to adjust"
+            title={t('common.dragToAdjust')}
             className="self-start"
           >
             {fieldLabel}
@@ -171,7 +175,7 @@ export function NumberField({
             <NumberInputScrubArea
               pixelsPerStep={8}
               data-scrub-area=""
-              title="Drag or use arrow keys to adjust"
+              title={t('common.dragToAdjust')}
               className="cursor-ew-resize select-none px-1 text-muted"
             >
               <span aria-hidden="true">⇔</span>
@@ -179,7 +183,7 @@ export function NumberField({
             </NumberInputScrubArea>
           ) : null}
           <NumberInputDecrement
-            aria-label={`Decrease ${label}`}
+            aria-label={t('common.decrease', { label })}
             className={stepperClass}
           >
             −
@@ -192,7 +196,7 @@ export function NumberField({
             <span className="pr-1 text-[14px] text-muted">{suffix}</span>
           ) : null}
           <NumberInputIncrement
-            aria-label={`Increase ${label}`}
+            aria-label={t('common.increase', { label })}
             className={stepperClass}
           >
             +
@@ -206,7 +210,7 @@ export function NumberField({
       ) : null}
       {error ? (
         <FieldError match className="text-[12.5px] font-medium text-bad">
-          {error}
+          {tx(error)}
         </FieldError>
       ) : null}
     </Field>
