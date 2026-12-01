@@ -26,6 +26,13 @@ describe('translateText (calculation-lib prose -> catalogue)', () => {
     expect(out).toContain('Water bill');
   });
 
+  it('prefers the full message over a label-only pattern and translates the label', () => {
+    const out = translateText('my', 'Custom expense 1 cannot be negative.');
+    expect(out).not.toContain('cannot be negative');
+    expect(out).not.toContain('Custom expense');
+    expect(out).toContain('1');
+  });
+
   it('every msg.* English string round-trips to a different Burmese string', () => {
     for (const text of [
       'Enter a purchase price to see LTV.',

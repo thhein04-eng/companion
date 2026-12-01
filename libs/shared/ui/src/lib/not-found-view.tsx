@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useT } from 'shared-i18n';
 import { PageHeader } from './ds/typography';
+import { useDocumentTitle } from './use-document-title';
 
-/** The 404 page body, translated (spec 016). */
+/** The 404 page body and tab title, translated (spec 016). */
 export function NotFoundView() {
   const t = useT();
+  useDocumentTitle('notFound.title');
   return (
     <PageHeader
       eyebrow={t('notFound.eyebrow')}

@@ -1,7 +1,7 @@
 import { NotFoundView } from 'shared-ui';
 
 export const metadata = {
-  title: 'Not found',
+  title: 'Page not found',
 };
 
 export default function NotFound() {

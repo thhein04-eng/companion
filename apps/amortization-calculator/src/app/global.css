@@ -27,6 +27,11 @@ html[lang='my'] body {
   overflow-wrap: anywhere;
 }
 
+/* Figures must not split mid-number ("$360,0" / "00.00"); `anywhere` also shrinks table columns. */
+html[lang='my'] :is(.num, .tabular-nums) {
+  overflow-wrap: normal;
+}
+
 html[lang='my'] h1,
 html[lang='my'] h2,
 html[lang='my'] h3,

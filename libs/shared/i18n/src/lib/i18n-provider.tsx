@@ -133,16 +133,17 @@ export function I18nProvider({
   );
 }
 
+// Outside a provider (isolated component tests) behave as English with a no-op setter. One
+// module-level object, so `t` stays the same between renders and effects keyed on it don't re-run.
+const FALLBACK: I18nContextValue = {
+  locale: DEFAULT_LOCALE,
+  setLocale: () => undefined,
+  t: (key, params) => translate(DEFAULT_LOCALE, key, params),
+  tx: (text) => text,
+};
+
 function useI18n(): I18nContextValue {
-  const ctx = useContext(I18nContext);
-  if (ctx) return ctx;
-  // Outside a provider (isolated component tests) behave as English with a no-op setter.
-  return {
-    locale: DEFAULT_LOCALE,
-    setLocale: () => undefined,
-    t: (key, params) => translate(DEFAULT_LOCALE, key, params),
-    tx: (text) => text,
-  };
+  return useContext(I18nContext) ?? FALLBACK;
 }
 
 export function useLocale(): {
